@@ -43,6 +43,7 @@ internal class MockLesson(private val app: ReasonedApplication, saved: Bundle? =
             expanded = restored.getBoolean("expanded"),
             readingThinking = restored.getString("readingThinking").orEmpty(),
             dontKnow = restored.getBoolean("dontKnow"),
+            sideChats = JSONArray(restored.getString("sideChats") ?: "[]").objects().map(com.kkgosu.reasoned.model.SideChat::parse),
         ))
         runtime = SessionRuntime(app, store, ModelProvider { payload, _ ->
             requests++
@@ -54,7 +55,8 @@ internal class MockLesson(private val app: ReasonedApplication, saved: Bundle? =
     fun session(): RuntimeSession = runtime.state.value ?: requireNotNull(store.load(sessionId))
 
     // Bound the activity's saved sample Bundle, including repeated Stop/new-note experiments.
-    fun atLimit(state: RuntimeSession) = requireNotNull(state.nativeRecord).snapshot().getJSONArray("messages").length() >= 40
+    fun atLimit(state: RuntimeSession) = requireNotNull(state.nativeRecord).snapshot().getJSONArray("messages").length() >= 40 ||
+        JSONArray(state.sideChats.map { it.json() }).toString().toByteArray(Charsets.UTF_8).size >= 120_000
 
     fun save(): Bundle = with(session()) {
         Bundle().apply {
@@ -66,6 +68,7 @@ internal class MockLesson(private val app: ReasonedApplication, saved: Bundle? =
             putBoolean("expanded", expanded)
             putString("readingThinking", readingThinking)
             putBoolean("dontKnow", dontKnow)
+            putString("sideChats", JSONArray(sideChats.map { it.json() }).toString())
         }
     }
 
@@ -91,6 +94,8 @@ internal class MockLesson(private val app: ReasonedApplication, saved: Bundle? =
 
     private fun reply(payload: JSONObject): JSONObject {
         check(payload.getString("model") == MODEL)
+        if (payload.getString("instructions").startsWith("## Side questions")) return response(
+            text = "Offline authored clarification — not model output or learner evidence.\n\nA derivative describes the local rate of change. This helper does not answer the open sample question or advance the lesson.")
         val input = payload.getJSONArray("input").objects()
         val calls = input.filter { it.optString("type") == "function_call" }
         val results = input.filter { it.optString("type") == "function_call_output" }

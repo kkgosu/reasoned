@@ -13,7 +13,7 @@ import java.util.UUID
 
 /** Native lesson/practice projections and local tool events, not a migration or another archive. */
 internal object NativeTeaching {
-    const val VERSION = "learnharness-native-3dd52110-v4"
+    const val VERSION = "learnharness-native-3dd52110-v5"
     // Source reads stay in model history but are never projected as learner evidence.
     private val SOURCE_READS = setOf("list_sessions", "list_propositions", "find", "read_attachment")
 
@@ -61,7 +61,7 @@ internal object NativeTeaching {
         messages.forEachIndexed record@ { messageIndex, message ->
             when (message.getString("role")) {
                 "custom" -> when (message.optString("customType")) {
-                    "compaction", "plan-block" -> Unit
+                    "compaction", "plan-block", "side-question" -> Unit
                     "probe-handoff" -> if (practice) unavailable()
                     "graph-context" -> if (!practice) unavailable() // Source context stays model-visible, not learner evidence.
                     "practice-thinking" -> {
@@ -197,7 +197,7 @@ internal object NativeTeaching {
         val owner = messages.lastOrNull { it.optString("role") == "assistant" }
         val question = if (practice || owner?.optString("stopReason") in setOf("error", "aborted")) null else chat.pendingQuestion()
         val same = question?.question?.callId == session.question?.callId
-        val last = messages.lastOrNull()
+        val last = messages.lastOrNull { !SideChat.isEntry(it) }
         val failure = last?.takeIf { it.optString("role") == "assistant" }?.optString("stopReason")
         if (practice && problems.lastOrNull()?.takeIf { it.outcome.isEmpty() }?.id != state.activeProblem?.id) unavailable()
         session.copy(phase = if (practice) "practice" else if (state.phase == "probe") "probe" else "teacher", protocol = "[]", items = items, answerCards = cards,
@@ -272,7 +272,7 @@ internal object NativeTeaching {
     }
 
     fun handoffPending(chat: NativeChat): Boolean = chat.state().phase == "plan" &&
-        chat.snapshot().getJSONArray("messages").objects().lastOrNull()?.optString("customType") == "probe-handoff"
+        chat.snapshot().getJSONArray("messages").objects().lastOrNull { !SideChat.isEntry(it) }?.optString("customType") == "probe-handoff"
 
     /** Only the runtime's newly validated call is eligible; this never scans/runs imported work. */
     fun completeTool(chat: NativeChat, callId: String, now: Long): NativeChat {

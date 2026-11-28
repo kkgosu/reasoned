@@ -16,7 +16,7 @@ class AgentInstructionsTest {
     fun vendoredInstructionsAndSkillsMatchPinnedSourceBytes() {
         val lines =
             assets.open("learnharness/SOURCE.sha256").bufferedReader().use { it.readLines() }
-        assertEquals(36, lines.size)
+        assertEquals(40, lines.size)
         for (line in lines) {
             val (expected, path) = line.split("  ", limit = 2)
             val bytes = assets.open("learnharness/$path").use { it.readBytes() }
@@ -38,22 +38,33 @@ class AgentInstructionsTest {
     }
 
     @Test
+    fun sideHelperUsesTheExactUpstreamFiveFragmentsAndSeparateAndroidBoundary() {
+        val appendix = "\n\n---\n\n" + assets.open("agents/side-chat-compatibility.md").bufferedReader().use { it.readText().trim() }
+        val prompt = AgentInstructions.sideChat(assets)
+        assertTrue(prompt.endsWith(appendix))
+        assertEquals("bba3bd2c951a49cbd54f405bb433885a8776248db61f2a1cc77bfa27a8a19fdb",
+            hash(prompt.removeSuffix(appendix).toByteArray(Charsets.UTF_8)))
+        assertTrue(prompt.contains("There are no tools"))
+        assertTrue(prompt.contains("Do not solve it"))
+    }
+
+    @Test
     fun compositionMatchesEveryUpstreamRoleWithSeparateAndroidAppendix() {
-        val compatibility = assets.open("agents/android-compatibility.md").bufferedReader()
-            .use { it.readText().trim() }
-        val appendix = "\n\n---\n\n$compatibility"
         for ((phase, expected) in listOf(
-            "probe" to "978f21a5223716cdcb603e19b7d716b722b8f959c907dcb1260ce48ad527ec42",
-            "teacher" to "f8322baf24a405b0bfce53ea02d4ddeea4264c986e22b3f305352c6a39eb95fb",
-            "practice" to "a859d6e52c4115c240efbd325e9c09ed64b24a274a096ed2dcd762abd068edcc",
+            "probe" to "882c088e47c32bba222bbff8c04499583a472572677f73b473fd4419f192a879",
+            "teacher" to "a6ed436aa1d627ee7271bf089cc627d7a84d6f731c4e678610c8cad0826ffb8e",
+            "practice" to "290923bd7c9730303b52f11a375bd98ab1aea95f33bcdaa8b1d4b16ca2e83dce",
         )) {
-            val instructions = AgentInstructions.compose(assets, phase)
-            assertTrue(instructions.endsWith(appendix))
-            assertEquals(
-                phase,
-                expected,
-                hash(instructions.removeSuffix(appendix).toByteArray(Charsets.UTF_8))
-            )
+            for (native in listOf(false, true)) {
+                val path = if (!native) "agents/android-compatibility.md"
+                    else if (phase == "practice") "agents/native-practice-compatibility.md"
+                    else "agents/native-teaching-compatibility.md"
+                val compatibility = assets.open(path).bufferedReader().use { it.readText().trim() }
+                val appendix = "\n\n---\n\n$compatibility"
+                val instructions = AgentInstructions.compose(assets, phase, native)
+                assertTrue(instructions.endsWith(appendix))
+                assertEquals(phase, expected, hash(instructions.removeSuffix(appendix).toByteArray(Charsets.UTF_8)))
+            }
         }
     }
 }

@@ -117,6 +117,41 @@ screen displays excerpts as selectable plain text. Web data never grants tools, 
 permissions or billing changes. These are native boundaries, not a guarantee against all model
 misinterpretation of untrusted prose. Reports and practice rows are not graph-extraction passages.
 
+## Passage-bound clarification
+
+`RuntimeSessionFragment` offers Clarify under completed explanation/solution prose and in native
+text selection, including Markdown table text. Stable display IDs plus a source hash bind one
+conversation to an explanation; selecting another passage in it changes the active quote, while
+submitted questions retain their own quotes. A changed/replaced source cannot reuse the old anchor.
+The fullscreen `SideChatFragment` uses AppKit navigation and the same Markdown/LaTeX renderer.
+
+`RuntimeSession.sideChats` is an additive private checkpoint field, not another lesson engine,
+SQLite schema or repository. `SessionRuntime` owns opening, drafts and one tool-less provider call
+per explicit Send/Retry, using the lesson's displayed model/connection/effort. Its existing writer,
+foreground cancellation, draft flush and credential-forget paths apply. Main and helper generation
+are serialized. Opening or restoring never requests inference; pending replies recover as interrupted.
+Partial/failed replies and reported usage survive; retries append instead of replacing terminal text.
+
+Context is a quoted learner-visible excerpt, not raw model/native history: recent prose, submitted
+answers/revealed references, the anchor, and open question/problem statements without their keys,
+private explanations or solutions. Drafts, internal thinking, file data and hidden commitments are
+excluded. Requests cap input at 200 KB, question/quote at 4,000 characters and reply at 6,000;
+at most 16 explanation threads and 32 messages per thread, with a bounded history budget.
+Non-solving behavior is prompt doctrine, not a guarantee that a model cannot infer an answer.
+
+On the next explicit main turn, only unshared terminal exchanges are appended as labeled raw
+historical assistance. Legacy protocol receives quoted user-context records; native history receives
+hidden `side-question` markers, neutral to pending questions, retry/continuation, plans and evidence
+projection. History and local delivery flags commit together. Helper replies never call `afterTurn`,
+submit answers, change lesson phase/plan or enter graph passages. Main, extraction and compaction
+instructions distinguish received assistance from the learner's independent understanding.
+
+Local thread UI histories, drafts and helper usage are excluded from native transfer, with a notice
+in the export/send selector. Exchanges already recorded in the main native history are included.
+Deletion clears the parent checkpoint and archived versions, including clarification data. The debug
+sample provides a labeled authored helper through the same runtime, saves its drafts/history and
+bounds its saved Bundle without provider calls. Device/live-provider acceptance remains separate.
+
 ## Navigation and lifecycle: implemented
 
 `MainActivity` extends the actual AppKit `FragmentStackActivity`. It installs `HomeFragment` only when `savedInstanceState == null`; otherwise AppKit/platform fragment restoration owns the stack. Fragments have public no-argument construction. `Nav.go` opens the style reference, sample session or proposition details; toolbar/system back and `Nav.finish` return.
@@ -383,10 +418,16 @@ tools/rendering; it does not rewrite source fragments. The independently written
 prompts/reasoning-check skill were removed. Practice uses its original role fragments; the
 learning-data skill remains inactive. Extractor/Auditor constants are projected from the preserved
 specialist source into
-separate active stage assets; TypeScript itself is never executed by Android. Runs record
-`learnharness-0795ef197cca-v9` adds stable question identities/multiple selection and read-only
-graph organization to the v8 continuity rules; legacy `1` and v1–v8 sessions adopt it on the next
-generation without dropping transcript or commitments.
+separate active stage assets; TypeScript itself is never executed by Android. The current 40-file
+instruction pin is LearnHarness 0.7.0 at `bd74d9d4fba1`; runs record
+`learnharness-bd74d9d4fba1-v12`. Original `1`, `0795ef197cca` v1–v10 and the prior `bd74d9d4fba1-v11`
+legacy sessions adopt it on an explicit generation without losing transcript/commitments or changing
+model/connection. Practice mirrors the upstream five-file shared allowlist. Clarification separately
+composes its pinned base, voice/accuracy/formatting and final style, then its Android boundary.
+Image annotation/cropping remain unavailable. Separate
+Android notes retain the actual tool contracts, evidence-driven probing, strict graph identity and
+permission/billing boundaries. Frozen interoperability baselines are unchanged. Offline prompt
+projection validation is `node scripts/check-agent-prompts.mjs` (Node.js 24+).
 Local AGENTS.md preferences are editable in Settings → Learning preferences and snapshotted as a *
 *user** message at session creation, not elevated instructions or permissions.
 

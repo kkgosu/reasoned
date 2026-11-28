@@ -1,0 +1,3 @@
+# Keep hash-pinned upstream bytes unchanged, including on Windows.
+app/src/main/assets/learnharness/** -text
+app/src/main/assets/agents/*.md text eol=lf

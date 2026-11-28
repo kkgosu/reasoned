@@ -417,7 +417,6 @@ class RuntimeTest {
                 JSONObject().put("role", "user").put("content", "Keep my original question")
             ).toString()
         )
-        store.save(legacy)
         val runtime = SessionRuntime(app, store, ModelProvider { request, _ ->
             assertEquals(
                 AgentInstructions.compose(app.assets, "probe"),
@@ -430,11 +429,15 @@ class RuntimeTest {
             response("What part needs clarification?")
         })
         try {
-            join(runtime.open(legacy.id))
-            join(runtime.retry())
-            assertEquals("", runtime.failure.value)
-            assertEquals(AgentInstructions.VERSION, store.load(legacy.id)!!.promptVersion)
-            assertEquals("idle", runtime.state.value!!.status)
+            for (version in listOf("1", "learnharness-0795ef197cca-v10", "learnharness-bd74d9d4fba1-v11")) {
+                val saved = legacy.copy(id = UUID.randomUUID().toString(), promptVersion = version)
+                store.save(saved)
+                join(runtime.open(saved.id))
+                join(runtime.retry())
+                assertEquals("", runtime.failure.value)
+                assertEquals(AgentInstructions.VERSION, store.load(saved.id)!!.promptVersion)
+                assertEquals("idle", runtime.state.value!!.status)
+            }
         } finally {
             join(withContext(Dispatchers.Main) { runtime.stop() }); store.close(); app.deleteDatabase(
                 name

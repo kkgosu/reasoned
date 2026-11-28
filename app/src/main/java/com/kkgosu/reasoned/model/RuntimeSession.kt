@@ -58,6 +58,7 @@ internal data class RuntimeSession(
     val nativeTurn: String = "",
     // Local undelivered learner steers, not portable history until a response boundary accepts them.
     val nativeSteers: String = "[]",
+    val sideChats: List<SideChat> = emptyList(),
 ) {
     val activeProblem get() = problems.lastOrNull()?.takeIf { it.outcome.isEmpty() }
     val displayItems: List<LessonDisplayItem>
@@ -88,6 +89,7 @@ internal data class RuntimeSession(
             .put("contextEnd", contextEnd).put("contextOutputTokens", contextOutputTokens)
             .put("selectedValues", JSONArray(selectedValues))
             .put("proseIds", proseIds?.let { JSONArray(it.toList()) })
+            .put("sideChats", JSONArray(sideChats.map { it.json() }))
             .put("nativeSteers", JSONArray(nativeSteers))
             .apply { if (nativeTurn.isNotEmpty()) put("nativeTurn", JSONObject(nativeTurn)) }.toString()
 }

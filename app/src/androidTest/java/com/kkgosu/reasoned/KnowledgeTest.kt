@@ -472,6 +472,8 @@ class KnowledgeTest {
                     response("submit_findings", findings())
                 } else {
                     assertFalse(prompt.contains("SOURCE_SENTINEL"))
+                    assertTrue(request.getString("instructions").contains("findings only, not pre-ranked candidates"))
+                    assertTrue(request.getString("instructions").contains("Only link propositions when they express the same claim"))
                     if (request.getJSONArray("input").length() == 1) response(
                         "list_sessions",
                         JSONObject()

@@ -32,6 +32,7 @@ import android.widget.RadioButton
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.RecyclerView
@@ -255,6 +256,26 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
         else -> super.onOptionsItemSelected(item)
     }
 
+    private fun clarify(anchor: Long, quote: String) {
+        val state = runtime.state.value?.takeIf { it.id == sessionId } ?: return
+        if (state.status == "running") {
+            Toast.makeText(activity, R.string.side_busy, Toast.LENGTH_SHORT).show(); return
+        }
+        scope?.launch {
+            try {
+                val thread = runtime.sideChat(sessionId, anchor, quote)
+                Nav.go(activity, SideChatFragment::class.java, Bundle().apply {
+                    putString("session", sessionId); putString("thread", thread); putBoolean("sample", sample)
+                })
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Toast.makeText(activity, activity.runtimeError((error as? com.kkgosu.reasoned.api.ProviderFailure)?.reason
+                    ?: "side_unavailable"), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     override fun wantsCustomNavigationIcon() = true
     override fun getNavigationIconDrawableResource() = R.drawable.ic_menu
     override fun onToolbarNavigationClick() = (activity as MainActivity).openDrawer()
@@ -268,7 +289,7 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
         val views = SessionViews(inflater.inflate(R.layout.fragment_runtime_session, container, false))
         pageViews = views
         markdown = lessonMarkdown(inflater.context)
-        adapter = LessonAdapter(markdown)
+        adapter = LessonAdapter(markdown, ::clarify)
         val list = views.lessonList
         val options = views.questionOptions
         val thinking = views.questionThinking

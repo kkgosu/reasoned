@@ -42,5 +42,15 @@
                 android:textAppearance="@style/TextAppearance.Harness.Prose"
                 android:textIsSelectable="true" />
         </com.kkgosu.reasoned.ui.text.MarkdownContentView>
+
+        <Button
+            android:id="@+id/side_clarify"
+            style="@style/Widget.Harness.Disclosure"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="@dimen/space_24"
+            android:paddingEnd="@dimen/space_24"
+            android:text="@string/side_clarify"
+            android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

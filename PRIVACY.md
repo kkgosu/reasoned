@@ -8,6 +8,8 @@ contact the selected third-party services directly. Their policies and retention
 - Chats, drafts, submitted answers, confidence reports, learning plans, graph propositions/chains
   and available source-message links.
 - Practice problems, hidden model-committed solutions, attempts and model verdicts.
+- Passage-bound clarification histories, quotes, unsent follow-ups, incomplete replies and reported
+  helper token usage. These use the parent lesson's private checkpoint and are deleted with it.
 - Private copies of chosen lesson PDF/text files and folder contents; source names, page counts and
   read excerpts/page images in session history. Folder imports do not retain access to future changes.
 - Research reports, read URLs, retrieval metadata and bounded page excerpts; diagram source and
@@ -28,7 +30,9 @@ are never deleted. This is not secure erasure
 of filesystem remnants. Uninstalling or clearing app storage removes local app data. Experimental
 file Import/Export and paired-LAN exchange can create copies outside this app; deleting here does not
 delete those copies. Native ZIP/JSON includes private history and hidden model commitments, not a
-sanitized transcript. Pending lesson ZIPs remain app-private but are not encrypted lesson storage.
+sanitized transcript. Native transfer excludes local clarification UI histories, drafts and helper
+usage; exchanges already recorded in the main history are included. Pending lesson ZIPs remain
+app-private but are not encrypted lesson storage.
 
 ## Data sent when using network features
 
@@ -36,7 +40,11 @@ sanitized transcript. Pending lesson ZIPs remain app-private but are not encrypt
   teaching/practice; bounded teacher passages and graph context for extraction/auditing; earlier
   context for compaction. Figure creation sends a brief and locally rendered PNGs for model
   inspection. Research sends its self-contained question and retrieved excerpts to the session's
-  model. Attachment names are included in lesson requests; requested text chunks and selected PDF
+  model. Each explicit clarification Send/Retry sends a bounded visible-lesson excerpt, the selected
+  passage and that helper conversation to the lesson's displayed model/connection. Open answer keys,
+  committed solutions, unsubmitted drafts and internal thinking are excluded. New raw helper exchanges
+  are shared with the main teacher on your next explicit lesson turn, not immediately; this does not
+  submit an answer or advance the lesson. Stopping/leaving interrupts the request without auto-retry. Attachment names are included in lesson requests; requested text chunks and selected PDF
   page images are sent to that same model/connection. Selecting or previewing files is local and
   starts no model request. A system document provider (including cloud storage) may download the
   chosen originals under its own policies. These features can incur extra requests on the selected billing connection.

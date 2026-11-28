@@ -6,6 +6,9 @@ import com.kkgosu.reasoned.api.ChatGptAuth
 
 /** Actionable plan errors without exposing provider diagnostics or changing the session's billing. */
 internal fun Context.runtimeError(reason: String): String = when (reason) {
+    "side_limit" -> getString(R.string.side_limit)
+    "side_source_changed" -> getString(R.string.side_source_changed)
+    "side_unavailable" -> getString(R.string.side_unavailable)
     "native_runtime_unavailable" -> getString(R.string.native_runtime_unavailable)
     "subscription_sharing_usage_limit_exceeded" -> getString(R.string.chatgpt_error_limit)
     "subscription_sharing_user_not_eligible" -> getString(R.string.chatgpt_error_eligibility)

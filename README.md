@@ -12,6 +12,8 @@ just reading.
 - Guided lessons with learning plans and understanding checks.
 - Free-text answers, multiple-choice questions and one-problem-at-a-time practice.
 - Saved sessions, drafts and answers.
+- Passage-bound clarification without answering or advancing the lesson; new exchanges reach the
+  teacher on your next lesson turn.
 - A persistent knowledge graph linked to source conversations.
 - Markdown, LaTeX, diagrams and horizontally scrolling tables.
 - Optional web research with per-session permission.
@@ -73,7 +75,7 @@ connection was exercised on a device, and the custom endpoint path was exercised
 emulator against the local stub at `scripts/local-provider-stub.mjs`, while every live vendor
 provider remains unverified.
 
-Lessons, graph extraction, figures, research and context summaries consume model allowance or API
+Lessons, clarifications, graph extraction, figures, research and context summaries consume model allowance or API
 credit. ChatGPT usage and API billing are separate; the app never silently switches connections.
 Brave Search requires its own key and has separate billing. AI output and grading can be wrong.
 

@@ -205,7 +205,8 @@ internal class SessionStore(context: Context, name: String? = "sessions.db") :
             nativeDisplayIds = nativeIds(readableDatabase, id),
             nativeTurn = json.optJSONObject("nativeTurn")?.toString().orEmpty(),
             nativeSteers = json.optJSONArray("nativeSteers")?.toString() ?: "[]",
-            files = LessonFile.parse(json.optJSONArray("files"))
+            files = LessonFile.parse(json.optJSONArray("files")),
+            sideChats = json.optJSONArray("sideChats")?.objects()?.map(com.kkgosu.reasoned.model.SideChat::parse).orEmpty()
         )
     }
 
@@ -434,6 +435,10 @@ internal class SessionStore(context: Context, name: String? = "sessions.db") :
                     s = saveNative(s.copy(nativeRecord = chat, nativeTurn = "", status = "interrupted"))
                 } else if (s.status == "running") {
                     s = s.copy(status = "interrupted")
+                    save(s)
+                }
+                if (s.sideChats.any { it.running }) {
+                    s = s.copy(sideChats = s.sideChats.map { it.interrupted() })
                     save(s)
                 }
                 // A final native commit may precede the local run-status update at process death.

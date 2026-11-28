@@ -105,7 +105,7 @@ internal class NativeChat private constructor(val raw: String, val id: String) {
             val message = messages[before]
             if (message.optString("role") == "assistant" && message.optString("stopReason") == "error")
                 drops += message.getString("id")
-            else if (!(message.optString("role") == "custom" && message.optString("customType") == "plan-block")) break
+            else if (!(message.optString("role") == "custom" && message.optString("customType") in setOf("plan-block", "side-question"))) break
             before--
         }
         val retry = if (before >= 0 && messages[before].optString("role") != "assistant") drops else emptySet()
@@ -237,7 +237,8 @@ internal class NativeChat private constructor(val raw: String, val id: String) {
         private fun JSONObject.failed() = optString("stopReason") in setOf("error", "aborted")
         private fun JSONObject.asCall() = Call(getString("id"), getString("name"), optJSONObject("arguments"))
 
-        private fun needsContinuation(messages: List<JSONObject>): Boolean {
+        private fun needsContinuation(source: List<JSONObject>): Boolean {
+            val messages = source.filterNot(SideChat::isEntry)
             val last = messages.lastOrNull() ?: return false
             if (last.optString("role") != "toolResult" || last.optJSONObject("details")?.optBoolean("dismissed") == true) return false
             var start = messages.lastIndex

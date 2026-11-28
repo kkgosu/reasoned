@@ -12,30 +12,39 @@ Links below use immutable revisions. Source descriptions apply to these revision
 
 | Reference | Revision | Role / license |
 |---|---|---|
-| [LearnHarness](https://github.com/amosblomqvist/learnharness/tree/0795ef197cca04f6a8e7d50d10ed4dc71bd1a0cc) | `0795ef197cca04f6a8e7d50d10ed4dc71bd1a0cc` | Product, teaching, appearance; AGPL-3.0 license text in `LICENSE` |
+| [LearnHarness](https://github.com/amosblomqvist/learnharness/tree/bd74d9d4fba1f4cb6cbd14b14d6a43c83b585950) | `bd74d9d4fba1f4cb6cbd14b14d6a43c83b585950` | Current product and 40 bundled instruction/reference sources; AGPL-3.0 license text in `LICENSE` |
 | [LiteX](https://github.com/grishka/LiteX/tree/1cc74ad2b2c30e2cce6441212b5ed373c7ecb8ab) | `1cc74ad2b2c30e2cce6441212b5ed373c7ecb8ab` | Lightweight Android libraries; Apache-2.0, `LICENSE.txt` |
 | [AppKit](https://github.com/grishka/appkit/tree/2f69cf481eaf398327e0c3e5dbbffd74314b0f63) | `2f69cf481eaf398327e0c3e5dbbffd74314b0f63` | Native fragment stack and widgets; published 1.5.3 POM declares The Unlicense |
 | [Mastodon Android](https://github.com/mastodon/mastodon-android/tree/24e8cdbc1f2bc9a4164d911f2a20894f39e6268b) | `24e8cdbc1f2bc9a4164d911f2a20894f39e6268b` | Engineering patterns/search-transition adaptation; GPL-3.0 license text in `LICENSE` |
 
 ## Current LearnHarness product reference
 
-The latest product comparison uses upstream `main` at
-[`da08cb5f7d098598ba963c6689b22054c9f2a5a3`](https://github.com/amosblomqvist/learnharness/tree/da08cb5f7d098598ba963c6689b22054c9f2a5a3)
-(package version **0.5.0**), inspected in a separate checkout. This does not update the bundled
-`0795ef197cca` sources, projected runtime prompts or their hash inventory.
+The latest comparison uses upstream `main` at
+[`bd74d9d4fba1f4cb6cbd14b14d6a43c83b585950`](https://github.com/amosblomqvist/learnharness/tree/bd74d9d4fba1f4cb6cbd14b14d6a43c83b585950)
+(package version **0.7.0**), inspected in a separate clean checkout. All 40 bundled source files
+now match that revision byte-for-byte; specialist/compaction projections and prompt composition
+are refreshed separately from Android capability/security appendices. See the bundled
+[notice](app/src/main/assets/learnharness/NOTICE.md) and
+[prioritized feasibility comparison](docs/LEARNHARNESS_PARITY.md).
 
-Compared `README.md`, `docs/getting-started.md`, `docs/architecture.md`,
-`src/agent/tools/{graph,jobs}.ts` and `components/settings/agent-section.tsx` with Reasoned's
-current tools, controllers and UI. Lesson PDF/text/folder attachments now use native pickers and
-bounded local reads. Remaining product gaps include standalone notes/PDF extraction into the graph,
-learner-image display/annotation, interactive demos,
-durable asynchronous workers, separate Strong/Cheap/Vision model slots and built-in dictation.
-Research and static figures already exist in Reasoned, but run in the foreground using the
-session's selected model. This is a source comparison, not live-provider or end-to-end acceptance.
+Compared the README, prompt loader/fragments, specialist sources, side-conversation and flashcard
+implementations with Reasoned's actual creation/runtime, document, graph and provider paths.
+Passage-bound clarification now reuses the native runtime/provider/Markdown path, with the pinned
+side-question composition, hidden-answer filtering and append-only delivery on the next main turn.
+Remaining useful gaps include Tavily search, learner-image/PDF-figure display, standalone notes
+import, explicit specialist-model overrides and spaced review. Existing attachment
+reading, research and static figures are not missing features, but native imported lessons retain
+a narrower tool set. Desktop plugins/Node workers and the new Pele renderer are not transplanted.
+Clarification has host regression coverage; device/live-provider and full continuation parity remain
+unverified. The other proposed features are not implemented by refreshing instructions.
+
+The integration-history sections below describe the original `0795ef197cca` work unless explicitly
+updated. The ChatGPT protocol adaptation, frozen native fixtures and desktop transfer fork keep
+their own historical baselines; refreshing prompts does not re-port those contracts.
 
 ## Phase-5 reference checks
 
-At the same pinned revision, inspected `src/agent/tools/plan.ts`, `src/core/plan-tree.ts`, and `src/core/contracts/plan.ts` for stable session-only dependency DAGs, whole-plan rewrites, learner approval and call-derived positional status. Android uses structured JSON/native dependency lists rather than porting Mermaid parsing.
+At the original `0795ef197cca` integration revision, inspected `src/agent/tools/plan.ts`, `src/core/plan-tree.ts`, and `src/core/contracts/plan.ts` for stable session-only dependency DAGs, whole-plan rewrites, learner approval and call-derived positional status. Android uses structured JSON/native dependency lists rather than porting Mermaid parsing.
 
 Inspected `src/agent/subagents/extraction.ts`, `src/core/contracts/graph.ts`, `src/core/coverage.ts`, `src/server/turn-service.ts`, `src/server/chat-handler.ts`, and `components/extraction-coverage.tsx` for teacher-prose-only coverage, exact message anchors, same-source digest continuation, Extractor/Auditor separation, identity-only verdicts, joint-premise chains, atomic coverage and hybrid dispatch. The code's factory threshold is 4096 estimated tokens; stale comments mentioning 8192 were not treated as authoritative. Android uses the existing SQLite owner and one foreground job, not the desktop/server process pool, JSONL stores or separate model-role settings. The original extraction source remains byte-preserved; a local generator projects its active prompt constants into native assets, with an independent compatibility appendix.
 
@@ -51,7 +60,7 @@ records a completed stage that received the current PNG, not independent correct
 
 Mermaid 11.17.0 is a bundled unmodified MIT browser asset; source hash is in
 `assets/diagrams/NOTICE.md`, full license and inclusive dependency notices are under
-`assets/licenses/mermaid*.txt`. Its version matches the reference lockfile. The Visual Maker prompt
+`assets/licenses/mermaid*.txt`. It retains the original integration baseline; current upstream uses Pele, which is not adopted here. The Visual Maker prompt
 is projected verbatim from preserved upstream bytes, with a separate Android capability note and
 AGPL provenance. Live visual acceptance remains separate from offline local-PDF checks.
 
@@ -163,7 +172,7 @@ AppKit, LiteX and OkHttp license texts and the coroutines notice are also bundle
 
 ## Source reuse and licensing boundaries
 
-- At the owner's request, `assets/learnharness/` now contains unmodified instruction/skill sources from the pinned LearnHarness revision, including root development guidance, all teaching/practice fragments, original readers/references and specialist/compaction source files. `SOURCE.sha256` pins all 36 files; `NOTICE.md` distinguishes active instructions from archived source.
+- At the owner's request, `assets/learnharness/` now contains unmodified instruction/skill sources from the pinned LearnHarness revision, including root development guidance, all teaching/practice fragments, original readers/references and specialist/compaction source files. `SOURCE.sha256` now pins all 40 files at `bd74d9d4fba1`; `NOTICE.md` distinguishes active instructions from archived source.
 - The Prober/Teacher use original prompt composition plus a separate Android capability appendix. This is not a claim that missing upstream tools, practice, Python readers or background agents execute on Android.
 - These imports retain the upstream AGPL license. Preserve notices and meet applicable corresponding-source obligations; choose a compatible first-party distribution license before publishing. The earlier reference-only independence statement no longer applies to these files.
 - Android layouts and Kotlin implementation remain native. Dialog resources follow Mastodon's rounded native Material treatment without importing its custom builder. Navigation inherits the same AppKit 1.5.3 transition implementation as Mastodon: 300 ms enter, 200 ms exit, cubic Bézier and predictive-back cleanup.

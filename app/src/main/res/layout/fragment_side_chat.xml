@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <me.grishka.appkit.views.UsableRecyclerView
+        android:id="@+id/side_transcript"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingTop="@dimen/space_16"
+        android:paddingBottom="@dimen/space_16"
+        android:scrollbars="vertical" />
+
+    <TextView
+        android:id="@+id/side_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="@dimen/space_24"
+        android:paddingBottom="@dimen/space_8"
+        android:accessibilityLiveRegion="polite"
+        android:textAppearance="@style/TextAppearance.Harness.Meta"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/space_16"
+        android:layout_marginBottom="@dimen/space_16"
+        android:background="@drawable/input_background"
+        android:orientation="vertical"
+        android:padding="@dimen/space_12">
+
+        <EditText
+            android:id="@+id/side_composer"
+            android:enabled="false"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@android:color/transparent"
+            android:gravity="top|start"
+            android:hint="@string/side_hint"
+            android:inputType="textCapSentences|textMultiLine"
+            android:imeOptions="flagNoExtractUi"
+            android:maxLength="4000"
+            android:minLines="1"
+            android:maxLines="4"
+            android:textAppearance="@style/TextAppearance.Harness.Prose" />
+
+        <Button
+            android:id="@+id/side_send"
+            android:enabled="false"
+            style="@style/Widget.Harness.Button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:text="@string/runtime_send" />
+    </LinearLayout>
+</LinearLayout>

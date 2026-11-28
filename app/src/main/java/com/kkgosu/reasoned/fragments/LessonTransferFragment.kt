@@ -271,6 +271,7 @@ class LessonTransferFragment : ToolbarFragment(R.layout.fragment_shell) {
                 if (lessons.isEmpty()) { status(R.string.transfer_export_empty); return@launch }
                 val selected = linkedSetOf<String>()
                 dialog = AlertDialog.Builder(content.context).setTitle(R.string.transfer_export_select)
+                    .setMessage(R.string.side_transfer_notice)
                     .setView(TextListAdapter(lessons.map { it.second }, R.layout.item_list_multiple_choice,
                         isChecked = { lessons[it].first in selected }, onClick = { index ->
                             val id = lessons[index].first

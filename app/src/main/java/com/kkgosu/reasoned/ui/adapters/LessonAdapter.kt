@@ -5,6 +5,9 @@ import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
+import android.view.ActionMode
+import android.view.Menu
+import android.view.MenuItem
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -26,7 +29,10 @@ import com.kkgosu.reasoned.ui.text.setLessonMarkdown
 import com.kkgosu.reasoned.ui.text.setToolMarkdown
 import me.grishka.appkit.views.UsableRecyclerView
 
-class LessonAdapter(private val markdown: io.noties.markwon.Markwon? = null) :
+class LessonAdapter(
+    private val markdown: io.noties.markwon.Markwon? = null,
+    private val onClarify: ((Long, String) -> Unit)? = null,
+) :
     UsableRecyclerView.Adapter<RecyclerView.ViewHolder>(null) {
     private var items: List<LessonDisplayItem> = emptyList()
     private var generating = false
@@ -155,6 +161,33 @@ class LessonAdapter(private val markdown: io.noties.markwon.Markwon? = null) :
                 (text.parent as? MarkdownContentView)?.reset()
                 text.text = item.text
             }
+            val clarify = itemView.findViewById<View>(R.id.side_clarify)
+            val available = onClarify != null && item.role in setOf(Role.PROSE, Role.PRACTICE) && item.text.isNotBlank()
+            clarify.visibility = if (available) View.VISIBLE else View.GONE
+            clarify.setOnClickListener(if (available) View.OnClickListener { onClarify?.invoke(item.id, item.text.take(4000)) } else null)
+            fun selection(view: View) {
+                if (view is TextView) view.customSelectionActionModeCallback = if (!available) null else object : ActionMode.Callback {
+                    override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
+                        menu.add(Menu.NONE, R.id.side_clarify, Menu.NONE, R.string.side_clarify)
+                        return true
+                    }
+                    override fun onPrepareActionMode(mode: ActionMode, menu: Menu) = false
+                    override fun onActionItemClicked(mode: ActionMode, action: MenuItem): Boolean {
+                        if (action.itemId != R.id.side_clarify) return false
+                        val start = minOf(view.selectionStart, view.selectionEnd)
+                        val end = maxOf(view.selectionStart, view.selectionEnd)
+                        if (start >= 0 && end > start && end <= view.text.length) {
+                            val quote = view.text.subSequence(start, end).toString().take(4000)
+                            mode.finish()
+                            onClarify?.invoke(item.id, quote)
+                        }
+                        return true
+                    }
+                    override fun onDestroyActionMode(mode: ActionMode) {}
+                }
+                if (view is ViewGroup) for (i in 0 until view.childCount) selection(view.getChildAt(i))
+            }
+            selection(text.markdownBody)
         }
     }
 

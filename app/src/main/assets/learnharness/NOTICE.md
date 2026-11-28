@@ -1,65 +1,79 @@
 # LearnHarness instruction sources
 
 Source: https://github.com/amosblomqvist/learnharness
-Revision: `0795ef197cca04f6a8e7d50d10ed4dc71bd1a0cc`
+Revision: `bd74d9d4fba1f4cb6cbd14b14d6a43c83b585950` (package version 0.7.0).
 License: upstream GNU Affero General Public License v3.0; full text in `LICENSE`.
 The learning-data skill declares `AGPL-3.0-only` and retains its own license.
 
-The files listed in `SOURCE.sha256` are unmodified upstream bytes, with their original repository-relative paths. They include the shared base, every Prober/Teacher/Practice fragment, the learning-data skill and its readers/reference, root development guidance, prompt assembly sources, specialist instructions embedded in TypeScript, and compaction instruction sources. TypeScript and Python sources are preserved as source/reference, not executed by Android.
+The 40 files listed in `SOURCE.sha256` are unmodified upstream bytes at this revision,
+with their original repository-relative paths. They include the teaching/practice/shared
+fragments, side-question reference fragments, learning-data skill, development guidance,
+prompt composition and specialist/compaction sources. TypeScript and Python are preserved
+as source/reference, not executed by Android. `.gitattributes` disables newline conversion
+for this inventory, including on Windows.
 
-`AgentInstructions.kt` mirrors upstream `prompt-segments.ts` / `composeInstructions`: shared base,
-sorted numeric-prefix role fragments, then sorted shared fragments, trimmed and separated by
-`\n\n---\n\n`. Practice omits the teaching base and uses upstream's four-file shared allowlist.
-Prober and Teacher are the active teaching roles; the separate practice mode now activates the
-pinned Practice fragments. The separate foreground extraction channel also activates the pinned
-Extractor/Auditor instructions.
+## Active instructions and projections
 
-The app appends a separately authored `agents/android-compatibility.md`; it never rewrites upstream fragments or adds the old independently written reasoning-check skill. The appendix maps the available Android tools and explicitly states missing capabilities and rendering differences. This is instruction-source parity plus a compatibility layer, not full runtime feature parity.
+`AgentInstructions.kt` mirrors upstream `prompt-segments.ts` / `composeInstructions`:
+shared base, sorted numeric-prefix role fragments, then sorted shared fragments,
+trimmed and separated by `\n\n---\n\n`. Practice omits the teaching base and uses the
+five-file shared allowlist: voice, accuracy, mental model, recorded side conversations
+and formatting. The active clarification helper separately mirrors upstream
+`src/agent/side-chat.ts`: side-chat base, shared voice/accuracy/formatting, side-only style,
+then independently authored `agents/side-chat-compatibility.md`.
 
-The upstream root `AGENTS.md` is development guidance, not a teaching system prompt. Neither it nor the learning-data skill or specialist sources are appended to teaching prompts. The local learning-preferences `AGENTS.md` remains learner data, not this upstream development file.
+Clarification reuses `SessionRuntime`'s foreground job/writer and provider/Markdown paths.
+Opening a passage is local; each Send is one tool-less call using the lesson's selected
+model/connection. A bounded learner-visible projection withholds open answer/solution
+commitments, drafts, thinking and raw protocol. Terminal replies are immutable; new raw
+exchanges enter the main history on the next explicit turn, using native `side-question`
+markers where applicable (delivery design adapted from upstream `src/core/side-chat.ts`).
+Helper explanations are assistance, not evidence of understanding. Private UI histories,
+drafts and helper usage stay in local checkpoints, not native ZIPs; recorded main-history
+exchanges do travel with the lesson. Android serializes foreground work rather than running
+the main teacher and helper concurrently.
 
-`ModelProvider.kt` also ports the ChatGPT payload allowlist and terminal/error semantics from `src/agent/chatgpt-stream.ts` at the same revision. `RuntimeTools.kt` admits the upstream `learnharness` namespace only for plan sessions. Android retains OkHttp, bounded parsing, Keystore storage and foreground lifecycle handling; Electron IPC and Pi's JavaScript runtime are not bundled. These Kotlin adaptations are separate from the unmodified asset inventory.
+The app appends independently authored `agents/android-compatibility.md` or the relevant
+native teaching/practice appendix. These boundaries remain authoritative for available
+tools, permissions and billing. New upstream image instructions do not add `show_image`,
+image annotation, PDF cropping, background jobs, interactive demos or arbitrary file access.
+Probe assessments follow the updated evidence-driven doctrine: no forced failure or
+fabricated untested floor/ceiling. Confidence and graph coverage are not mastery evidence.
 
-Phase 5 projects `EXTRACTOR_INSTRUCTIONS` and `AUDITOR_INSTRUCTIONS` from the already-vendored `src/agent/subagents/extraction.ts` into `assets/agents/extractor.md` and `auditor.md`, using `scripts/update-extraction-prompts.py`. The original constants' wording is retained, with a separate runtime Android capability note. The Kotlin pipeline follows upstream teacher-prose coverage, message anchors, Extractor → identity Auditor → merger separation, joint-premise arguments and the hybrid automatic/manual trigger. Android uses one foreground writer, SQLite transactions and structured JSON plan inputs instead of Electron/server workers, JSONL ledgers or Mermaid parsing. Chains additionally require exact message anchors. The 36-file pinned inventory remains untouched.
+Four local generators project five specialist/compaction prompts:
 
-Phase 6 projects `INSTRUCTIONS` verbatim from the already-vendored
-`src/agent/subagents/visual-maker.ts` into `assets/agents/visual-maker.md` using
-`scripts/update-visual-prompt.py`. `VisualMaker.kt` adapts its bounded write/edit/render → actual
-PNG input → vision/revision loop to foreground Kotlin and the saved session connection.
-`DiagramRenderer.kt` / `renderer.html` use an independently authored restricted offline rasterizer;
-Mermaid settings and native inspection follow the product intent in `components/mermaid-render.ts`
-and `components/artifacts/visual-card.tsx`, not their React implementation. Android denies active
-SVG rather than silently sanitizing it, does not run background jobs or reuse the desktop
-filesystem, and never marks merely rendered output as verified. The 36-file pinned source inventory
-remains unchanged.
+- `scripts/update-extraction-prompts.py`: session extractor and auditor. The extractor
+  follows the upstream composed `EXTRACTION_CORE` sections; no notes-import workflow is enabled.
+- `scripts/update-visual-prompt.py`: base Visual Maker instructions, not image/PDF extensions.
+- `scripts/update-research-prompt.py`: isolated Researcher instructions. Android still denies
+  PDF/web reader proxies and uses its existing bounded foreground search/fetch tools.
+- `scripts/update-compaction-prompt.py`: compaction template, replacing only the plan and
+  transcript interpolation slots with local placeholders.
 
-Phase 7 projects `INSTRUCTIONS` verbatim from preserved `src/agent/subagents/researcher.ts`
-into `assets/agents/researcher.md` with `scripts/update-research-prompt.py`. `Researcher.kt`
-retains its isolated question → search/read → sourced brief contract with a separate native
-capability/security note. `ResearchWeb.kt` adapts Brave search and public HTTPS text fetching,
-not upstream filesystem/PDF readers or reader proxies. Practice uses the unchanged practice
-fragments; native `problem`/`conclude`, local dismissal, explicit next-problem pacing and saved
-attempts adapt its doctrine without adding mastery scores. The original 36 source hashes are
-unchanged. Additional native limits and per-session web permission remain Android-specific.
+Generators write UTF-8/LF. `node scripts/check-agent-prompts.mjs` (Node.js 24+) verifies
+all source hashes and compares the five projections against isolated evaluation of the
+pinned prompt declarations, without importing agents, stores or starting provider work.
+Android composition/hash and legacy-session regression tests remain under `androidTest`.
 
-Long-session continuity projects the original `buildCompactionPrompt` template from preserved
-`src/core/compaction.ts` into `assets/agents/compaction.md` with
-`scripts/update-compaction-prompt.py`; only its plan/transcript interpolation slots become runtime
-placeholders. `ContextCompaction.kt` / `SessionRuntime.kt` adapt the summary + kept-tail contract
-to native complete-exchange boundaries, exact current state, SQLite archives and foreground billing.
-Summaries do not replace stored evidence or claim mastery. The original 36 source hashes remain
-unchanged; the Android appendix and prompt version describe the native question/handoff/repair
-rules.
+The upstream auditor assumes pre-ranked candidates; Android still supplies findings only
+and advertises its existing paginated graph readers. Its separate capability note makes
+this difference explicit. Same-claim identity and seen-record checks remain in force;
+this refresh does not implement ranked candidate retrieval or relax graph validation.
 
-Native question identities/multiple selection, graph-organization reads and display-only formula
-recovery follow the upstream contracts inspected at `3dc88472eea41eed0d5e5f29c2f16f8d063c415b` (
-v0.3.8). `QuestionContract.kt` and `ToolContentPresentation.kt` are bounded Kotlin adaptations using
-the existing native renderer, not the desktop content reader or a full runtime port. The 36-file
-embedded instruction/source inventory remains pinned to the revision above; none of its bytes were
-updated as part of this refinement.
+## Separate historical adaptations
 
-This vendored content is copyleft material, unlike the earlier reference-only use. Preserve
-attribution, license and applicable corresponding-source obligations when distributing. The
-application's first-party code is licensed AGPL-3.0-only (see the repository-root LICENSE).
-Third-party code retains its own notices/licenses; corresponding-source and distribution obligations
-still apply.
+The initial bundled source revision was `0795ef197cca04f6a8e7d50d10ed4dc71bd1a0cc`.
+The ChatGPT payload/terminal adaptation in `api/ResponsesProtocol.kt` still derives from
+that revision's `src/agent/chatgpt-stream.ts`; this refresh does not re-port the protocol.
+Frozen native interoperability fixtures and the separate desktop transfer fork retain
+their own recorded baselines. No persisted learning format, transfer contract, SQLite
+schema, provider selection or billing source changes as part of this instruction refresh.
+
+The upstream root `AGENTS.md` is archived contributor guidance, not an Android teaching
+prompt or this project's contributor instructions. The learning-data skill and specialist
+source modules are not appended to classroom prompts. Learner preferences remain local data.
+
+Preserve attribution, license and applicable corresponding-source obligations when
+distributing. Reasoned's first-party code is AGPL-3.0-only; third-party code retains its
+own notices and licenses. Source/prompt parity is not full runtime feature parity or
+live-provider acceptance.

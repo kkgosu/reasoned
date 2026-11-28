@@ -1,5 +1,54 @@
 # Public-release preparation
 
+## Passage-bound clarification (2026-11-28, host checks)
+
+- Added Clarify below explanation/solution prose and in native text selection, opening a separate
+  AppKit conversation. Reuses the existing runtime job/writer, provider, Markdown renderer and
+  private checkpoint; no new dependency or SQLite migration. Main/helper generation is serialized.
+- Each explicit Send/Retry performs one tool-less request on the displayed lesson model/connection.
+  Open keys/solutions, drafts, internal thinking and raw model history are excluded from the quoted
+  context. Terminal replies are immutable; cancellation/recovery retains incomplete replies without
+  replay. New raw exchanges enter the teacher's next explicit turn, not an answer submission.
+- Pinned side-helper composition plus a separate Android boundary is active. Main teaching/practice,
+  extraction and both compaction paths distinguish helper assistance from learner understanding.
+  Legacy prompt v11 is accepted by v12; native runtime metadata is v5. No source hash was relaxed.
+- JVM regressions cover context filtering, revealed versus open references, stale anchors, Unicode,
+  append-only/idempotent delivery, pending native commitments and neutral retry/continuation markers.
+  Added Android runtime/storage/cancellation/usage regressions and an offline sample journey for
+  clarification, unsent draft restoration and returning without answering the lesson; **compiled only**.
+- Offline `:app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:mergeDebugAssets` passed.
+  JVM XML: **104 passed, 2 skipped, 0 failures/errors** (106 total across 21 suites).
+  `node scripts/check-agent-prompts.mjs` passed all 40 hashes and five projections.
+  Targeted Android Studio analyses reported no errors; compiler/IDE warnings remain.
+  `git diff --check` passed.
+- Local thread UI histories, drafts and helper usage are not transferred; the export/send selector
+  discloses this. Already-recorded main-history exchanges remain in the native archive. Imported
+  desktop helper UI histories are not reconstructed by this slice.
+- No emulator/device/instrumentation execution, real provider/search/OAuth call, APK assembly,
+  lint rerun, signing, publication or hosted-CI verification. Real-model adherence to the non-solving
+  rule and device selection/IME/accessibility behavior remain unverified; a prompt is not a native
+  guarantee against an inferred answer. Historical failures below are not cleared by these checks.
+
+## LearnHarness 0.7.0 instruction refresh (2026-11-28, host checks)
+
+- Product/instruction reference now pins `bd74d9d4fba1f4cb6cbd14b14d6a43c83b585950`.
+  All 40 inventoried files match the clean upstream checkout byte-for-byte. Frozen native fixtures
+  and the desktop transfer fork retain their own baselines; no learning-format migration is claimed.
+- `node scripts/check-agent-prompts.mjs` passed: 40 hashes and all five projections match isolated
+  evaluation of the upstream prompt declarations. Four generators now write explicit UTF-8/LF;
+  Git attributes preserve upstream bytes and projected prompt line endings on Windows.
+- Practice mirrors the five-file shared appendix. Separate Android notes deny unavailable image/
+  side-chat tools, explain the auditor's non-ranked input, preserve same-claim/seen-record checks
+  and follow evidence-driven probing without forcing a learner failure. Legacy v10 is accepted
+  on the next explicit generation, without changing the session's model/connection.
+- Offline `:app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:mergeDebugAssets` passed.
+  JVM XML: **97 passed, 2 skipped, 0 failures** (99 total). Android regressions were compiled only.
+- `git diff --check` passed. No emulator/device run, real provider/search/OAuth call, full APK build,
+  lint rerun, signing, publication or hosted-CI acceptance was performed. Historical device failures
+  below are not reclassified as passed by these host checks.
+- Candidate features are documented in [the feasibility comparison](LEARNHARNESS_PARITY.md), not
+  implemented by importing their upstream instructions.
+
 ## Audit fixes (2026-11-21, host-only checks)
 
 - Native transfer refuses replacements that change/remove messages cited by installed native graphs;

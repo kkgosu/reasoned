@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="side_title">Clarification</string>
+    <string name="side_you">You</string>
+    <string name="side_helper">Helper</string>
+    <string name="side_clarify">Clarify</string>
+    <string name="side_quote">Quoted explanation</string>
+    <string name="side_hint">Ask about this passage…</string>
+    <string name="side_notice">%1$s on %2$s. Each Send can use tokens. New exchanges are shared with the teacher on your next lesson turn.</string>
+    <string name="side_offline">Offline authored clarification. No provider calls, credentials or billing.</string>
+    <string name="side_busy">Wait for the current response to finish, or stop it first.</string>
+    <string name="side_limit">This clarification has reached its text or conversation limit. Its history is still saved.</string>
+    <string name="side_source_changed">The original explanation has changed or is no longer available. Open clarification from the current lesson text.</string>
+    <string name="side_unavailable">Clarification is not available here. Check the lesson’s model and connection.</string>
+    <string name="side_incomplete">Reply incomplete. Nothing was submitted to the lesson. Send a follow-up or retry explicitly.</string>
+    <string name="side_retry">Retry</string>
+    <string name="side_transfer_notice">Clarification histories, drafts and helper usage stay on this device. Exchanges already recorded in the lesson are included.</string>
+    <string name="side_usage_unknown">Token usage was not reported.</string>
+    <string name="side_usage">Helper usage: %1$d input tokens, %2$d output tokens.</string>
+</resources>

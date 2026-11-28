@@ -3,7 +3,14 @@ package com.kkgosu.reasoned.controllers
 import android.content.res.AssetManager
 
 internal object AgentInstructions {
-    const val VERSION = "learnharness-0795ef197cca-v10"
+    const val VERSION = "learnharness-bd74d9d4fba1-v12"
+
+    fun sideChat(assets: AssetManager): String {
+        val root = "learnharness/src/agent/prompts"
+        val paths = listOf("$root/side-chat/00-base.md", "$root/shared/10-voice.md", "$root/shared/15-accuracy.md",
+            "$root/shared/40-formatting.md", "$root/side-chat/90-style.md", "agents/side-chat-compatibility.md")
+        return paths.joinToString("\n\n---\n\n") { path -> assets.open(path).bufferedReader().use { it.readText().trim() } }
+    }
 
     fun compose(assets: AssetManager, phase: String, native: Boolean = false): String {
         val agent = when (phase) {
@@ -18,7 +25,7 @@ internal object AgentInstructions {
 
         val shared = fragments("shared").filter {
             agent != "practice" || it.substringAfterLast('/') in setOf(
-                "10-voice.md", "15-accuracy.md", "16-mental-model.md", "40-formatting.md",
+                "10-voice.md", "15-accuracy.md", "16-mental-model.md", "35-side-conversations.md", "40-formatting.md",
             )
         }
         val paths =
