@@ -8,11 +8,9 @@ import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Bundle
-import android.text.Layout
 import android.text.Spanned
 import android.text.TextPaint
 import android.text.method.LinkMovementMethod
-import android.text.style.AlignmentSpan
 import android.text.style.ClickableSpan
 import android.util.LruCache
 import android.view.GestureDetector
@@ -130,7 +128,6 @@ internal class DiagramPlugin(private val context: Context) : AbstractMarkwonPlug
                     .ifBlank { context.getString(if (kind == "mermaid") R.string.diagram_mermaid else R.string.diagram_svg) }
                 val drawable = AsyncDrawable("$kind\n$source", loader, previewSize, null)
                 visitor.builder().append(label)
-                visitor.setSpans(start, AlignmentSpan.Standard(Layout.Alignment.ALIGN_CENTER))
                 visitor.setSpans(
                     start,
                     AsyncDrawableSpan(

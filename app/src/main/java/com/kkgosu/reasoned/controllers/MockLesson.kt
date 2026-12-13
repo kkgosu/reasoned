@@ -136,7 +136,7 @@ internal class MockLesson(private val app: ReasonedApplication, saved: Bundle? =
     private fun text(id: Int) = app.getString(id)
 
     companion object {
-        private const val FIXTURE = "native-sample-probe-plan-teach-v9"
+        private const val FIXTURE = "native-sample-probe-plan-teach-v10"
         private const val MODEL = "sample-offline"
         private fun message(text: String) = JSONObject().put("type", "message").put("role", "assistant").put("status", "completed")
             .put("content", JSONArray().put(JSONObject().put("type", "output_text").put("text", text)))
@@ -167,6 +167,8 @@ internal class MockLesson(private val app: ReasonedApplication, saved: Bundle? =
             """.trimIndent(),
             """
                 ### Lists, quotes and links
+                This heading and the link below should share the same reading gutter.
+
                 - Compare `slope(x)` with ${'$'}2x${'$'} in this offline example.
                   - At **x = 3**, the slope is `6`. Check where the second line starts on a narrow screen.
                 - Plain item with **emphasis**.
@@ -234,6 +236,8 @@ internal class MockLesson(private val app: ReasonedApplication, saved: Bundle? =
                 flowchart TD
                     A[Read] --> B[Predict] --> C[Check] --> D[Reflect]
                 ```
+
+                The preview starts at the same reading edge as this paragraph.
             """.trimIndent(),
             """
                 ### Inline math: baselines and surrounding punctuation

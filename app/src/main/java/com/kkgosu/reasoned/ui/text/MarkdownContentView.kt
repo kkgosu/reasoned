@@ -41,7 +41,11 @@ class MarkdownContentView @JvmOverloads constructor(context: Context, attrs: Att
 
     internal fun reset() {
         if (childCount > 1) removeViews(1, childCount - 1)
-        getChildAt(0).visibility = VISIBLE
+        getChildAt(0).apply {
+            visibility = VISIBLE
+            // A recycled text row can retain its previous selection's horizontal offset.
+            if (scrollX != 0) scrollTo(0, scrollY)
+        }
     }
 
     internal fun render(markwon: Markwon, tree: Node) {

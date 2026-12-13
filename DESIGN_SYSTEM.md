@@ -122,10 +122,11 @@ A saved key is not a successful connection test. Do not fetch logos or credentia
   Keep native inline baselines, existing formula overflow handling and selectable text. Native
   tables use a distinct header, 8 dp cell insets and a 192 dp column cap. Only an overflowing
   table scrolls sideways. Compact, nested and oversized tables keep the bounded Markwon fallback.
-- **Figures:** center static inline previews and bound their height to 384 dp, preserving aspect
-  ratio. A tap opens the existing offline inspector at full cached resolution. Keep the accessible
-  label, pan, zoom and Fit route. Never execute untrusted markup in the interface. A model review
-  is not independent verification. File previews retain their native PDF or plain-text handling.
+- **Figures:** align static inline previews to the reading gutter and bound their height to 384 dp,
+  preserving aspect ratio. A tap opens the existing offline inspector at full cached resolution.
+  Keep the accessible label, pan, zoom and Fit route. Never execute untrusted markup in the
+  interface. A model review is not independent verification. File previews retain their native
+  PDF or plain-text handling.
 - **Composer:** one surface contains attachments, an unboxed editor that grows to five lines,
   attach, model, thinking level and the current action. The 13 sp selectors and compact text
   action retain 48 dp touch targets. Long model names ellipsize; the selector strip scrolls
@@ -143,15 +144,18 @@ A saved key is not a successful connection test. Do not fetch logos or credentia
   Native checks require reveal before submission. Only the offline sample hides model and effort.
   Below 480 dp window height, editors scroll within one visible line and reading notes and
   reasoning take turns. Allow the system keyboard to use fullscreen editing in landscape.
-- **Answered question:** show a textual result with a symbol when graded, question, selected
-  answers and available keys, then neutral self-reported confidence. Other options and reasoning
-  are expandable; reading notes remain independent. Corrections and written references start
-  open for incorrect or ungraded responses. Do not grade missing keys or free text by inference.
+- **Answered question:** show a textual result with a symbol when graded, the question, all
+  options in their original order, then neutral self-reported confidence. Outline every option;
+  highlight correct options in green and selected incorrect options in red, without visible prefixes.
+  Expose the option status to screen readers. Without a key, highlight the selected option
+  neutrally. Reasoning is expandable; reading notes remain independent.
+  Corrections and written references start open for incorrect or ungraded responses. Do not
+  grade missing keys or free text by inference.
   An assessment is a heading, readable strands and a summary, not a card per strand.
 - **Learning plan:** show the saved session title and unique steps visited, including the current
   step. There is no completion or mastery flag. Connect the 28 dp numbered markers only for a
   single chain. For branches, name all immediate prerequisites in topological order instead of
-  drawing a false path. Open the full dependency diagram on demand in the offline inspector.
+  drawing a false path. A full-width row opens the dependency diagram in the offline inspector.
 - **Research:** distinguish the question from source titles; retain metadata, limitations and the
   warning about unverified material.
 - **Settings and transfer:** use full-row preferences with compact details. Import/export ripple

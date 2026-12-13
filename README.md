@@ -29,7 +29,7 @@ just reading.
   <tr>
     <td><img src="docs/screenshots/sample-graph.png" width="260" alt="Sample knowledge graph"></td>
     <td><img src="docs/screenshots/sample-answer.png" width="260" alt="Sample answer with feedback"></td>
-    <td><img src="docs/screenshots/sample-lesson.png" width="260" alt="Sample lesson with math and an understanding check"></td>
+    <td><img src="docs/screenshots/sample-lesson.png" width="260" alt="Sample lesson with lists, inline math, and a callout"></td>
   </tr>
 </table>
 

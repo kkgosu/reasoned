@@ -1,6 +1,7 @@
 package com.kkgosu.reasoned.ui.adapters
 
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.view.ActionMode
 import android.view.Menu
@@ -25,6 +26,7 @@ import com.kkgosu.reasoned.ui.text.markdownBody
 import com.kkgosu.reasoned.ui.text.setLessonMarkdown
 import com.kkgosu.reasoned.ui.text.setToolMarkdown
 import me.grishka.appkit.views.UsableRecyclerView
+import kotlin.math.roundToInt
 
 class LessonAdapter(
     private val markdown: io.noties.markwon.Markwon? = null,
@@ -307,26 +309,45 @@ class LessonAdapter(
                 listOf(item.question, item.details).filter { it.isNotBlank() }.joinToString("\n\n")
             )
             val choices = findViewById<LinearLayout>(R.id.answered_choices)
-            val other = findViewById<LinearLayout>(R.id.answered_other)
             choices.removeAllViews()
-            other.removeAllViews()
             item.choices.forEachIndexed { index, choice ->
                 val selected = !item.dontKnow && item.values[index] in item.selectedValues
                 val key = item.values[index] in item.correctValues
-                val target = if (selected || key) choices else other
-                val answer = when {
-                    selected && key -> context.getString(R.string.transcript_selected_key, choice)
-                    selected -> context.getString(R.string.transcript_selected, choice)
-                    key -> context.getString(R.string.transcript_key, choice)
-                    else -> choice
-                }
-                target.addView(TextView(context).apply {
+                choices.addView(TextView(context).apply {
                     setTextAppearance(R.style.TextAppearance_Harness_Prose)
-                    if (target === other) setTextColor(context.getColor(R.color.muted_foreground))
                     setTextIsSelectable(true)
-                    setPadding(0, resources.getDimensionPixelSize(R.dimen.space_4), 0, 0)
                     val description = item.descriptions.getOrNull(index).orEmpty()
-                    text(this, if (description.isBlank()) answer else "$answer\n\n$description")
+                    text(this, if (description.isBlank()) choice else "$choice\n\n$description")
+                    if (selected || key) {
+                        val state = context.getString(when {
+                            selected && key -> R.string.transcript_selected_key
+                            selected && graded -> R.string.transcript_selected_incorrect
+                            selected -> R.string.transcript_selected
+                            else -> R.string.transcript_key
+                        })
+                        if (Build.VERSION.SDK_INT >= 30) stateDescription = state
+                        else contentDescription = "$state. ${this.text}"
+                    } else {
+                        setTextColor(context.getColor(R.color.muted_foreground))
+                    }
+                    val (stroke, fill) = when {
+                        key -> R.color.answer_correct to R.color.answer_correct_surface
+                        selected && graded -> R.color.answer_incorrect to R.color.answer_incorrect_surface
+                        selected -> R.color.muted_foreground to R.color.selected_surface
+                        else -> R.color.outline to R.color.surface
+                    }
+                    background = GradientDrawable().apply {
+                        cornerRadius = resources.getDimension(R.dimen.radius_12)
+                        setStroke(resources.displayMetrics.density.roundToInt().coerceAtLeast(1), context.getColor(stroke))
+                        setColor(context.getColor(fill))
+                    }
+                    val inset = resources.getDimensionPixelSize(R.dimen.space_12)
+                    val verticalInset = resources.getDimensionPixelSize(R.dimen.space_8)
+                    setPadding(inset, verticalInset, inset, verticalInset)
+                }, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    if (index > 0) topMargin = resources.getDimensionPixelSize(R.dimen.space_4)
                 })
             }
             choices.visibility = if (choices.childCount == 0) View.GONE else View.VISIBLE
@@ -351,16 +372,10 @@ class LessonAdapter(
             }
             val thinking = findViewById<TextView>(R.id.answered_thinking)
             text(thinking, item.thinking, authored = false)
-            thinking.markdownBody.visibility = if (item.thinking.isBlank()) View.GONE else View.VISIBLE
             findViewById<TextView>(R.id.answered_thinking_toggle).apply {
-                val hasOptions = other.childCount > 0
-                visibility = if (hasOptions || item.thinking.isNotBlank()) View.VISIBLE else View.GONE
-                val title = when {
-                    !hasOptions -> R.string.transcript_your_thinking
-                    item.thinking.isBlank() -> R.string.transcript_other_choices
-                    else -> R.string.transcript_answer_details
-                }
-                disclosure(this, itemView.findViewById<View>(R.id.answered_details), item.id, "thinking", context.getString(title))
+                visibility = if (item.thinking.isBlank()) View.GONE else View.VISIBLE
+                disclosure(this, thinking, item.id, "thinking", context.getString(R.string.transcript_your_thinking))
+                if (item.thinking.isBlank()) thinking.markdownBody.visibility = View.GONE
             }
             val reading = findViewById<TextView>(R.id.answered_reading)
             text(reading, item.readingThinking, authored = false)

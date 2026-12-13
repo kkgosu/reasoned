@@ -49,6 +49,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="@dimen/space_24"
+                android:textAlignment="viewStart"
                 android:lineSpacingMultiplier="@dimen/reading_leading"
                 android:textAppearance="@style/TextAppearance.Harness.Prose"
                 android:textIsSelectable="true" />

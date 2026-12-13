@@ -13,7 +13,9 @@
     <color name="selected_surface">#383838</color>
     <color name="plan_current">@color/foreground</color>
     <color name="answer_correct">#75C99A</color>
+    <color name="answer_correct_surface">#24352C</color>
     <color name="answer_incorrect">#E5A0A0</color>
+    <color name="answer_incorrect_surface">#39292A</color>
     <color name="confidence_0">#EF4444</color>
     <color name="confidence_1">#F97316</color>
     <color name="confidence_2">#EAB308</color>

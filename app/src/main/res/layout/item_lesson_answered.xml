@@ -80,36 +80,21 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />
 
-    <LinearLayout
-        android:id="@+id/answered_details"
+    <com.kkgosu.reasoned.ui.text.MarkdownContentView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
         android:visibility="gone">
 
-        <LinearLayout
-            android:id="@+id/answered_other"
+        <TextView
+            android:id="@+id/answered_thinking"
+            android:paddingHorizontal="@dimen/space_16"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/space_16"
-            android:orientation="vertical" />
-
-        <com.kkgosu.reasoned.ui.text.MarkdownContentView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="gone">
-
-            <TextView
-                android:id="@+id/answered_thinking"
-                android:paddingHorizontal="@dimen/space_16"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:textAppearance="@style/TextAppearance.Harness.Prose"
-                android:textColor="@color/muted_foreground"
-                android:textIsSelectable="true"
-                android:textStyle="italic" />
-        </com.kkgosu.reasoned.ui.text.MarkdownContentView>
-    </LinearLayout>
+            android:textAppearance="@style/TextAppearance.Harness.Prose"
+            android:textColor="@color/muted_foreground"
+            android:textIsSelectable="true"
+            android:textStyle="italic" />
+    </com.kkgosu.reasoned.ui.text.MarkdownContentView>
 
     <Button
         android:id="@+id/answered_reading_toggle"

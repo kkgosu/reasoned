@@ -14,10 +14,9 @@
     <string name="transcript_confidence">Your confidence: %1$d%%</string>
     <string name="transcript_why">Why</string>
     <string name="transcript_reference">Reference answer</string>
-    <string name="transcript_selected">Your answer: %1$s</string>
-    <string name="transcript_key">Correct answer: %1$s</string>
     <string name="transcript_result">%1$s — %2$s</string>
-    <string name="transcript_answer_details">Other options and your reasoning</string>
-    <string name="transcript_other_choices">Other options</string>
-    <string name="transcript_selected_key">Your answer (correct): %1$s</string>
+    <string name="transcript_selected">Selected</string>
+    <string name="transcript_key">Correct</string>
+    <string name="transcript_selected_key">Selected, correct</string>
+    <string name="transcript_selected_incorrect">Selected, incorrect</string>
 </resources>
