@@ -131,7 +131,9 @@ The asset carries 1,114 chat models, each with a display name, a context window,
 
 The model picker shows the curated list for the selected provider. **Enter model ID** accepts an ID by hand when the model you want is missing, using the same validator as the transport (`@` and `~` are allowed).
 
-Opening the picker calls the model-list endpoint for the selected connection and merges the result with the curated list. **Refresh models** retries discovery. If discovery fails, the bundled list still works for registry providers. ChatGPT plan uses only account-listed choices; on a network failure the picker marks a saved account list as cached.
+Opening the picker in Settings or a lesson uses local data only. Tap **Refresh models** in its toolbar to ask the selected provider for a fresh list. If the request fails, the picker keeps your list and search open and shows the reason. Tap **OK** to save a choice.
+
+API-key providers combine discovered models with their bundled list. ChatGPT plan and custom endpoints have no bundled choices, so use **Refresh models** to load the first list. **Providers & models** checks the saved ChatGPT access token’s expiration time locally. Refresh can renew expired access if the account still permits it. If authorization has expired or been revoked, sign in again.
 
 A model ID must match `[A-Za-z0-9][A-Za-z0-9._:/@~-]{0,99}`. IDs that start with `sk-` are rejected. A rejected ID fails locally with `model_id_invalid`, before any request.
 

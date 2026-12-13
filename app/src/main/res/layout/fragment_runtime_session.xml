@@ -155,10 +155,11 @@
                     android:minHeight="@dimen/touch_target"
                     android:maxHeight="@dimen/space_4"
                     android:progressDrawable="@drawable/confidence_track"
-                    android:progressTint="@color/foreground"
+                    android:progressTint="@color/confidence_0"
                     android:splitTrack="false"
                     android:tickMark="@drawable/confidence_tick"
-                    android:thumb="@drawable/confidence_thumb" />
+                    android:thumb="@drawable/confidence_thumb"
+                    android:thumbTint="@color/confidence_0" />
 
                 <LinearLayout
                     android:id="@+id/confidence_endpoints"
@@ -227,7 +228,7 @@
             android:background="@drawable/answer_input"
             android:layout_marginHorizontal="@dimen/space_4"
             android:layout_marginBottom="@dimen/space_8"
-            android:gravity="top|start"
+            android:gravity="center_vertical|start"
             android:hint="@string/runtime_answer_hint"
             android:maxLines="3"
             android:minLines="1"

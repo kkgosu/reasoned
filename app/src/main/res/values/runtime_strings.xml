@@ -75,10 +75,11 @@
     <string name="runtime_thinking_unknown">Thinking levels unknown. Auto uses the provider’s default.</string>
     <string name="runtime_thinking_unavailable">This model has no selectable thinking levels.</string>
     <string name="runtime_models_loading">Loading models…</string>
-    <string name="runtime_models_cached">Could not refresh models. Showing the last list saved for this ChatGPT account.</string>
+    <string name="runtime_models_empty">The provider returned no models.</string>
+    <string name="runtime_models_updated">Model list updated.</string>
+    <string name="runtime_models_key_error">The provider rejected the API key. Check it in Providers &amp; models.</string>
     <string name="runtime_generating">Generating answer…</string>
     <string name="runtime_tokens_reported">Recorded usage: %1$d input, %2$d output tokens. Interrupted calls may be missing.</string>
-    <string name="runtime_models_note">Session only. Connection unchanged.</string>
     <string name="runtime_context">Context window</string>
     <string name="runtime_context_menu">Context window: %1$s</string>
     <string name="runtime_context_unknown">Unknown</string>
@@ -89,5 +90,4 @@
     <string name="runtime_context_capacity_unknown">Model limit: unknown</string>
     <string name="runtime_context_local_limit">Older context is summarized automatically on the same model and connection, with extra usage. Full history stays on-device. Summaries can lose detail; recent messages and the current plan are kept.</string>
     <string name="runtime_context_connection">Connection: %1$s</string>
-    <string name="runtime_models_error">Could not load models. Current model and connection unchanged.\n\n%1$s</string>
 </resources>

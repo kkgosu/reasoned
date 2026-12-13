@@ -24,12 +24,23 @@
         android:layout_marginBottom="@dimen/space_8"
         android:drawableStart="@drawable/ic_search"
         android:drawablePadding="@dimen/space_8"
+        android:gravity="center_vertical|start"
         android:hint="@string/choice_search"
         android:imeOptions="actionDone|flagNoExtractUi"
         android:importantForAutofill="no"
         android:inputType="textFilter"
         android:saveEnabled="false"
         android:singleLine="true"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/choice_message"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="@dimen/space_24"
+        android:paddingVertical="@dimen/space_8"
+        android:accessibilityLiveRegion="polite"
+        android:textAppearance="@style/TextAppearance.Harness.Meta"
         android:visibility="gone" />
 
     <me.grishka.appkit.views.UsableRecyclerView

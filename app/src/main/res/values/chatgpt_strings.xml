@@ -16,6 +16,8 @@
     <string name="chatgpt_models_failed">Could not load models. Check your connection and refresh.</string>
     <string name="chatgpt_browser_pending">Finish sign-in in your browser. If the app closes or five minutes pass, sign in again.</string>
     <string name="chatgpt_disconnected">Sign in to ChatGPT.</string>
+    <string name="chatgpt_expired">ChatGPT access expired. Refresh models to renew access or sign in again.</string>
+    <string name="chatgpt_error_expired">ChatGPT authorization expired or was revoked. Sign in again in Providers &amp; models.</string>
     <string name="chatgpt_connected">%1$s (connected)</string>
     <string name="chatgpt_permission_missing">%1$s\nPlan access isn’t authorized. Continue with ChatGPT to review permissions.</string>
     <string name="chatgpt_signed_out">Signed out. Local tokens removed; registration kept for next sign-in.</string>
@@ -28,7 +30,7 @@
     <string name="chatgpt_error_unavailable">ChatGPT plan temporarily unavailable. Connection kept; no switch to API billing. Try later.</string>
     <string name="chatgpt_error_unsupported">Unsupported ChatGPT plan request. An app update is needed; don’t retry this request.</string>
     <string name="chatgpt_error_permission">ChatGPT plan permission is missing or invalid. Reauthorize this connection in Settings → Providers &amp; models.</string>
-    <string name="chatgpt_error_sign_in">Sign in again for this connection in Settings → Providers &amp; models. No switch to API billing.</string>
+    <string name="chatgpt_error_sign_in">ChatGPT sign-in is no longer valid. Sign in again in Providers &amp; models.</string>
     <string name="chatgpt_error_timeout">Sign-in expired. Try again.</string>
     <string name="chatgpt_error_response_limit">ChatGPT response exceeded the app’s size limit, not your plan quota. Connections kept. Check for an app update.</string>
 </resources>

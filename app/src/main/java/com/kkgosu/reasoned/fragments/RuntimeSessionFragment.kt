@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.app.AlertDialog
 import android.app.Dialog
 import android.content.Intent
+import android.content.res.ColorStateList
 import com.kkgosu.reasoned.ui.LessonFilePicker
 import android.os.Build
 import android.os.Bundle
@@ -42,7 +43,6 @@ import com.kkgosu.reasoned.R
 import com.kkgosu.reasoned.ReasonedApplication
 import com.kkgosu.reasoned.api.ChatGptAuth
 import com.kkgosu.reasoned.api.Connections
-import com.kkgosu.reasoned.api.ProviderFailure
 import com.kkgosu.reasoned.controllers.extractionStatus
 import com.kkgosu.reasoned.model.LessonDisplayItem.Role
 import com.kkgosu.reasoned.model.NativeQuestion
@@ -51,8 +51,8 @@ import com.kkgosu.reasoned.storage.extractionUsage
 import com.kkgosu.reasoned.storage.uncovered
 import com.kkgosu.reasoned.ui.ChoiceBottomSheet
 import com.kkgosu.reasoned.ui.adapters.LessonAdapter
-import com.kkgosu.reasoned.ui.adapters.rowLabel
 import com.kkgosu.reasoned.ui.adapters.TextListAdapter
+import com.kkgosu.reasoned.ui.showModelPicker
 import com.kkgosu.reasoned.ui.text.lessonMarkdown
 import com.kkgosu.reasoned.ui.text.runtimeError
 import com.kkgosu.reasoned.ui.text.setToolMarkdown
@@ -103,7 +103,6 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
     private var dialog: Dialog? = null
     private var markdown: Markwon? = null
     private var rendering = false
-    private var loadingModels = false
     private var imeAnimations = 0
     private var followingTail = false
     private val app get() = activity.application as ReasonedApplication
@@ -350,8 +349,15 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
             }
             edit()
         }
+        val confidenceTints = listOf(
+            R.color.confidence_0, R.color.confidence_1, R.color.confidence_2,
+            R.color.confidence_3, R.color.confidence_4, R.color.confidence_5
+        ).map { ColorStateList.valueOf(confidence.context.getColor(it)) }
         confidence.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                val tint = confidenceTints[progress]
+                seekBar.progressTintList = tint
+                seekBar.thumbTintList = tint
                 if (fromUser) edit()
             }
 
@@ -509,7 +515,6 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
         dialog = null
         runtime.stop()
         scope?.cancel(); scope = null
-        loadingModels = false
         super.onHidden()
     }
 
@@ -786,11 +791,10 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
             filePicker?.render(editable)
             views.sessionModel.apply {
                 visibility = if (sample) View.GONE else View.VISIBLE
-                text =
-                    if (loadingModels) context.getString(R.string.runtime_models_loading) else app.modelCatalog.model(state.connection, state.model)?.name
-                        ?: state.model.ifBlank { context.getString(R.string.runtime_model) }
+                text = app.modelCatalog.model(state.connection, state.model)?.name
+                    ?: state.model.ifBlank { context.getString(R.string.runtime_model) }
                 contentDescription = context.getString(R.string.runtime_model) + ": " + text
-                isEnabled = !sample && editable && !loadingModels
+                isEnabled = !sample && editable
             }
             views.sessionThinking.apply {
                 visibility = if (sample) View.GONE else View.VISIBLE
@@ -812,52 +816,20 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
         val state =
             runtime.state.value?.takeIf { it.id == sessionId && it.status != "running" && it.status != "complete" }
                 ?: return
-        // Refresh closes the picker before its asynchronous onDismiss clears the reference.
-        if (loadingModels || dialog?.isShowing == true) return
-        scope?.launch {
-            loadingModels = true
-            pageViews?.let { render(it, state) }
-            try {
-                val catalog = app.models(state.connection)
-                val choices = (listOf(
-                    state.model to (app.modelCatalog.model(state.connection, state.model)?.name ?: state.model)
-                ) + catalog.models).distinctBy { it.first }
-                if (runtime.state.value?.id != sessionId) return@launch
-                dialog = ChoiceBottomSheet(
-                    content.context, R.string.runtime_model, choices.map { content.context.rowLabel(it.second, it.first) },
-                    choices.indexOfFirst { it.first == state.model },
-                    onConfirm = { index ->
-                        val id = choices[index].first
-                        val effort =
-                            state.effort.takeIf { it in app.modelCatalog.model(state.connection, id)?.efforts.orEmpty() }
-                                .orEmpty()
-                        runtime.configure(id, effort)
-                    },
-                    onRefresh = ::chooseModel,
-                    message = if (catalog.cached) R.string.runtime_models_cached else 0
-                ).apply {
-                    setOnDismissListener { if (dialog === it) dialog = null }
-                    show()
+        if (dialog?.isShowing == true) return
+        dialog = content.context.showModelPicker(
+            scope ?: return, state.connection, state.model,
+            onConfirm = { id ->
+                val current = runtime.state.value
+                if (current?.id == sessionId && current.connection == state.connection) {
+                    val effort = current.effort.takeIf {
+                        it in app.modelCatalog.model(state.connection, id)?.efforts.orEmpty()
+                    }.orEmpty()
+                    runtime.configure(id, effort)
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                dialog = AlertDialog.Builder(content.context).setTitle(R.string.runtime_model)
-                    .setMessage(
-                        content.context.getString(
-                            R.string.runtime_models_error,
-                            (error as? ProviderFailure)?.let { content.context.runtimeError(it.reason) }
-                                ?: content.context.getString(R.string.runtime_models_note)
-                        )
-                    )
-                    .setPositiveButton(android.R.string.ok, null)
-                    .setOnDismissListener { dialog = null }.show()
-            } finally {
-                loadingModels = false
-                runtime.state.value?.takeIf { it.id == sessionId }
-                    ?.let { current -> pageViews?.let { render(it, current) } }
-            }
-        }
+            },
+            onDismiss = { if (dialog === it) dialog = null }
+        )
     }
 
     private fun chooseThinking() {

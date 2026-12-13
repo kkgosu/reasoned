@@ -367,18 +367,19 @@ only; no device/live acceptance has been run for this refinement.
 
 The rounded runtime composer exposes Send/Stop, session model, thinking level and context snapshot.
 Model discovery stays on the session's saved connection; selection never generates or changes
-billing. Opening either picker fetches models for its selected connection. API-key pickers merge
-discovered IDs with the provider's bundled list; an existing/manual model remains usable. ChatGPT
+billing. Both pickers open locally, even with no saved models. Only the toolbar's Refresh models
+action contacts the provider. API-key pickers merge discovered IDs with the provider's bundled
+list; an existing/manual model remains usable. ChatGPT
 uses its account-scoped model names/slugs; bundled metadata never adds options to the account list.
 The exact-ID context windows and reasoning efforts in `openai-models.json` come from pi-ai 1.4.0,
-with GPT-6.1 Terra, GPT-6.2 Sol/Astra and GPT-6.3 Astra added from 1.10.0. The asset records source versions and SHA-256
-hashes. The generator reads model.id values, not pi-ai's internal chat:-prefixed keys. Unknown
-models offer only Auto and unknown capacity. Successful plan lists are cached in local preferences
-by connection. The picker labels the fallback to that cache on a network failure and surfaces
-explicit provider errors instead of showing stale results. Refresh models retries the fetch.
-Signing out or resetting a plan connection invalidates its cache. It contains names/IDs only, never
-credentials. Auto omits
-reasoning.effort; an explicit supported level is checkpointed and sent on the next request. The
+with GPT-6.1 Terra, GPT-6.2 Sol/Astra and GPT-6.3 Astra added from 1.10.0. The asset records source
+versions and SHA-256 hashes. The generator reads model.id values, not pi-ai's internal chat:-prefixed
+keys. Unknown models offer only Auto and unknown capacity. Successful discoveries replace the
+connection's local list of names/IDs. Failed refreshes leave that list intact and show an inline
+error. Changing a key or signing out/resetting a plan invalidates the corresponding cache.
+Providers & models checks the saved ChatGPT access expiry locally, without probing the server.
+An expired access token may still be renewed by the existing OAuth flow on the next request.
+Auto omits reasoning.effort; an explicit supported level is sent on the next request. The
 context ring uses last completed request input usage divided by catalog capacity, not accumulated
 billing tokens or an invented live tokenizer; its dialog also shows saved input/output token totals
 and explains the snapshot, unknowns, automatic summary costs/date and independent archive safety

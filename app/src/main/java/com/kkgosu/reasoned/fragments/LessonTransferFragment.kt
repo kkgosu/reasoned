@@ -4,11 +4,14 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.ContentResolver
 import android.content.Intent
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
 import android.net.Uri
 import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
-import android.text.style.ImageSpan
+import android.text.style.ReplacementSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -325,7 +328,6 @@ class LessonTransferFragment : ToolbarFragment(R.layout.fragment_shell) {
 
     private fun initLan(views: View) {
         val scan = views.findViewById<Button>(R.id.lan_scan)
-        scan.contentDescription = scan.text
         scan.setOnClickListener {
             try {
                 val intent = IntentIntegrator.forFragment(this).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
@@ -333,7 +335,9 @@ class LessonTransferFragment : ToolbarFragment(R.layout.fragment_shell) {
                 startActivityForResult(intent, 44)
             } catch (_: Exception) { status(R.string.lan_failed) }
         }
-        views.findViewById<Button>(R.id.lan_enter).setOnClickListener {
+        views.findViewById<Button>(R.id.lan_enter).apply {
+            setPairingLabel(R.string.lan_enter, R.drawable.ic_link)
+        }.setOnClickListener {
             val content = LayoutInflater.from(views.context).inflate(R.layout.dialog_session_name, null)
             val input = content.findViewById<EditText>(R.id.session_name).apply {
                 hint = "learnharness-lan://pair?…"; isSaveEnabled = false
@@ -380,18 +384,57 @@ class LessonTransferFragment : ToolbarFragment(R.layout.fragment_shell) {
             setBackgroundResource(if (lanConnection == null) R.drawable.button_primary else R.drawable.button_composer)
             val color = context.getColor(if (lanConnection == null) R.color.primary_foreground else R.color.foreground)
             setTextColor(color)
-            // A start drawable would sit at the edge of this full-width button.
-            val icon = context.getDrawable(R.drawable.ic_qr_code)!!.mutate()
-            icon.setTint(color)
-            icon.setBounds(0, 0, icon.intrinsicWidth, icon.intrinsicHeight)
-            val alignment = if (Build.VERSION.SDK_INT >= 29) ImageSpan.ALIGN_CENTER else ImageSpan.ALIGN_BOTTOM
-            text = SpannableString("\uFFFC\u2002$contentDescription").apply {
-                setSpan(ImageSpan(icon, alignment), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
+            setPairingLabel(R.string.lan_scan, R.drawable.ic_qr_code)
         }
         page?.findViewById<View>(R.id.lan_pending_status)?.visibility = if (lanPending) View.VISIBLE else View.GONE
         page?.findViewById<View>(R.id.lan_forget)?.visibility = if (lanConnection == null) View.GONE else View.VISIBLE
         for (id in intArrayOf(R.id.lan_retry, R.id.lan_discard)) page?.findViewById<Button>(id)?.visibility = if (lanPending) View.VISIBLE else View.GONE
+    }
+
+    private fun Button.setPairingLabel(labelId: Int, iconId: Int) {
+        val label = context.getString(labelId)
+        val icon = context.getDrawable(iconId)!!.mutate()
+        icon.setTint(currentTextColor)
+        val width = icon.intrinsicWidth
+        val height = icon.intrinsicHeight
+        icon.setBounds(0, 0, width, height)
+        val span = object : ReplacementSpan() {
+            private val ink = Rect()
+
+            // Center on the label's visible glyphs, not the padded line box.
+            private fun iconTop(paint: Paint): Int {
+                paint.getTextBounds(label, 0, label.length, ink)
+                return (ink.top + ink.bottom - height) / 2
+            }
+
+            override fun getSize(
+                paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?
+            ): Int {
+                if (fm != null) {
+                    paint.getFontMetricsInt(fm)
+                    val top = iconTop(paint)
+                    fm.ascent = minOf(fm.ascent, top)
+                    fm.descent = maxOf(fm.descent, top + height)
+                    fm.top = minOf(fm.top, fm.ascent)
+                    fm.bottom = maxOf(fm.bottom, fm.descent)
+                }
+                return width
+            }
+
+            override fun draw(
+                canvas: Canvas, text: CharSequence, start: Int, end: Int,
+                x: Float, top: Int, y: Int, bottom: Int, paint: Paint
+            ) {
+                val save = canvas.save()
+                canvas.translate(x, (y + iconTop(paint)).toFloat())
+                icon.draw(canvas)
+                canvas.restoreToCount(save)
+            }
+        }
+        contentDescription = label
+        text = SpannableString("\uFFFC\u2002$label").apply {
+            setSpan(span, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
     }
 
     private fun renderLanDevice(online: Boolean) {

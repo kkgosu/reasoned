@@ -135,6 +135,8 @@
             android:minHeight="@dimen/touch_target"
             android:background="?android:attr/selectableItemBackground"
             android:switchPadding="@dimen/space_12"
+            android:thumbTint="@color/switch_thumb"
+            android:trackTint="@color/switch_track"
             android:textAppearance="@style/TextAppearance.Harness.Prose"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

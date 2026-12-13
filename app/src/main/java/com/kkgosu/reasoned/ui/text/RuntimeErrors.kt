@@ -20,11 +20,12 @@ internal fun Context.runtimeError(reason: String): String = when (reason) {
         R.string.chatgpt_error_unsupported
     )
 
-    "chatgpt_plan_permission_required", "chatpass_v2_scope_not_authorized", "chatpass_v2_invalid_authorization_context" -> getString(
+    "chatgpt_http_403", "chatgpt_plan_permission_required", "chatpass_v2_scope_not_authorized", "chatpass_v2_invalid_authorization_context" -> getString(
         R.string.chatgpt_error_permission
     )
 
-    "chatgpt_sign_in_required", in ChatGptAuth.TERMINAL_REFRESH -> getString(R.string.chatgpt_error_sign_in)
+    "chatgpt_sign_in_required", "chatgpt_http_401" -> getString(R.string.chatgpt_error_sign_in)
+    in ChatGptAuth.TERMINAL_REFRESH -> getString(R.string.chatgpt_error_expired)
     "chatgpt_sign_in_timeout" -> getString(R.string.chatgpt_error_timeout)
     "chatgpt_models_failed" -> getString(R.string.chatgpt_models_failed)
     "chatgpt_response_limit" -> getString(R.string.chatgpt_error_response_limit)

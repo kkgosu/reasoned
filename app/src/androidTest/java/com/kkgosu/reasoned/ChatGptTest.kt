@@ -122,6 +122,7 @@ class ChatGptTest {
         )
             .put("capabilities", "é".repeat(150_000)).toString()
         var modelBody = modelCatalog
+        var denyCatalog = false
         val context = object : ContextWrapper(app) {
             override fun startActivity(intent: Intent) {
                 authorization.complete(intent.dataString!!)
@@ -160,7 +161,10 @@ class ChatGptTest {
                     assertTrue(
                         request.header("Authorization")!!.startsWith("Bearer fixture-access-")
                     )
-                    modelBody
+                    if (denyCatalog) {
+                        code = 401
+                        "{}"
+                    } else modelBody
                 }
 
                 "/revoke" -> {
@@ -235,8 +239,11 @@ class ChatGptTest {
             val oldConnection = preferences.getString("connection", null)
             try {
                 delegate.set(app, lazyOf(auth))
-                // Opening the picker must fetch the account list instead of showing an older cache.
-                app.modelCatalog.available("oaiapp_fixture") { listOf("old-model" to "Old model") }
+                app.modelCatalog.available("oaiapp_fixture", refresh = true) {
+                    listOf("second-model" to "Saved model")
+                }
+                withTimeout(5000) { while (!auth.state.value.accounts.single().expired) delay(20) }
+                val beforeOpening = tokenCalls
                 preferences.edit().putBoolean("chatgpt", true)
                     .putString("connection", "oaiapp_fixture")
                     .remove("model:oaiapp_fixture").commit()
@@ -249,25 +256,23 @@ class ChatGptTest {
                         )
                     }
                     InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(300, 3000)
-                    scenario.onActivity { activity ->
-                        assertEquals(
-                            View.VISIBLE,
-                            activity.findViewById<View>(R.id.runtime_chatgpt_fields).visibility
-                        )
-                        assertEquals(
-                            View.GONE,
-                            activity.findViewById<View>(R.id.runtime_api_fields).visibility
-                        )
-                        activity.findViewById<View>(R.id.runtime_model).performClick()
+                    withTimeout(5000) {
+                        while (app.getString(R.string.chatgpt_expired) !in activeLabels()) delay(20)
                     }
-                    clickDialog("Second model")
-                    scenario.onActivity { activity ->
-                        assertEquals(
-                            "", activity.findViewById<android.widget.TextView>(
-                                R.id.runtime_setup_status
-                            ).text.toString()
-                        )
+                    scenario.onActivity { it.findViewById<View>(R.id.runtime_model).performClick() }
+                    clickDialog("Saved model")
+                    assertEquals(beforeOpening, tokenCalls)
+                    denyCatalog = true
+                    clickDialog(app.getString(R.string.chatgpt_refresh_models))
+                    withTimeout(5000) {
+                        while (app.getString(R.string.chatgpt_error_sign_in) !in activeLabels()) delay(20)
                     }
+                    denyCatalog = false
+                    clickDialog(app.getString(R.string.chatgpt_refresh_models))
+                    withTimeout(5000) {
+                        while (activeLabels().none { it.startsWith("Visible model") }) delay(20)
+                    }
+                    // The pending choice changed position, not ID. Only OK may save it.
                     assertEquals("", preferences.getString("model:oaiapp_fixture", ""))
                     clickDialog(app.getString(android.R.string.ok))
                     try {

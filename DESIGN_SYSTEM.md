@@ -22,19 +22,19 @@ Use them for dynamically bound controls as well as layouts.
 | Functional group, dock, sheet | `surface` | `#1C1C1C` |
 | Raised surface, answer, segment track | `accent_surface` | `#242424` |
 | Reasoning field and numbered markers | `interactive_surface` | `#2A2A2A` |
-| Selected answer or segment | `selected_surface` | `#383838` |
+| Selected answer or segment, unchecked switch track | `selected_surface` | `#383838` |
 | Decorative rule or table grid | `border` | `#303030` |
-| Interactive outline | `outline` | `#808080` |
+| Interactive outline, checked switch track | `outline` | `#808080` |
 | Main ink, focused input stroke, primary fill | `foreground` | `#E6E6E6` |
 | Supporting text and neutral indicators | `muted_foreground` | `#A0A0A0` |
 | Correct / positive state | `answer_correct` | `#75C99A` |
 | Incorrect / error state | `answer_incorrect` | `#E5A0A0` |
 
 Use a 1 dp input outline and a 2 dp focus stroke. A decorative rule is not a focus indicator.
-Keep confidence neutral regardless of its value. Never infer success from confidence, a visited
-plan step or the number of graph edges. Cluster tints group related material; they are not app
-accents. The existing transcript edge fade and graph regions serve reading and grouping, not
-chrome decoration.
+Keep reported confidence neutral in results. The active slider's colors indicate only the current
+self-reported level. Never infer success from confidence, a visited plan step or the number of
+graph edges. Cluster tints group related material; they are not app accents. The existing transcript
+edge fade and graph regions serve reading and grouping, not chrome decoration.
 
 ### Type
 
@@ -88,13 +88,17 @@ supporting text or current value together as one accessible action. Use actual c
 for checkable settings, not a clickable container nested around a switch. For short mutually
 exclusive groups, `.Segments` and `.RadioRow.Segment` keep native RadioGroup behavior: a shared
 12 dp track, 4 dp inset, neutral selected fill, muted inactive text and distinct keyboard focus.
+The research switch uses a white thumb when on and a muted thumb on a darker track when off.
+Keep the native thumb position and checked semantics.
 Long lists use checked text rows with trailing native indicators.
 
 `ChoiceBottomSheet` uses a toolbar, local search for eight or more choices, a scrolling LiteX
 list, an empty state and a separate Cancel/OK footer. Search matches names and included identifiers
 without changing the original selection indices. A filtered-out choice cannot be confirmed until
 visible again. Only OK commits; backing out, swiping or cancelling does not change the connection.
-Refresh and manual model entry remain explicit menu actions. The provider list keeps plan and
+Model sheets show Refresh in the toolbar beside the overflow menu for manual ID entry. Opening
+uses local data. Refresh keeps the sheet and vertically centered search field in place, preserves
+the pending choice by model ID when available, and shows failures inline. The provider list keeps plan and
 custom endpoint entries near the top, then providers with saved keys before the remaining catalog.
 A saved key is not a successful connection test. Do not fetch logos or credentials for decoration.
 
@@ -132,7 +136,7 @@ A saved key is not a successful connection test. Do not fetch logos or credentia
   multiline reasoning field and explicit Submit answer outside the scroll. Short forms return
   unused space to the lesson. Long forms reserve a quarter of the shared space for the lesson
   when possible. Checked single and multiple choices share a neutral fill and trailing tick;
-  keep their separate native selection semantics. The neutral slider retains six stops: 0, 30,
+  keep their separate native selection semantics. The slider changes tint by stop: 0, 30,
   50, 70, 90, 100 for native questions, 0 to 100 by 20 for legacy. “I don’t know” uses the same
   foreground as the answers, with 12 dp before confidence. Selecting it clears the other
   selections and hides confidence. Collapsing is not dismissal.
@@ -150,9 +154,10 @@ A saved key is not a successful connection test. Do not fetch logos or credentia
   drawing a false path. Open the full dependency diagram on demand in the offline inspector.
 - **Research:** distinguish the question from source titles; retain metadata, limitations and the
   warning about unverified material.
-- **Settings and transfer:** use full-row preferences with compact details. Keep file warnings
-  beside import/export, center the QR icon and label together in a full-width action and
-  show Send/Receive only when paired.
+- **Settings and transfer:** use full-row preferences with compact details. Import/export ripple
+  covers the entire row, with the content inset. Keep file warnings beside those rows. Scan QR
+  and manual pairing use equally wide actions, with each icon and label centered together.
+  Show Send/Receive only when paired.
   Pending-transfer actions stay independent. About uses the installed build identity.
 
 ## Home and knowledge

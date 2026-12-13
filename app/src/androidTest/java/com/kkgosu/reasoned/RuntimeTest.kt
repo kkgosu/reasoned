@@ -48,7 +48,6 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
-import java.io.IOException
 import java.security.KeyStore
 import java.util.UUID
 
@@ -87,23 +86,26 @@ class RuntimeTest {
     }
 
     @Test
-    fun planCatalogUsesFreshResultsAndKeepsTheLastListForNetworkFailures() = runBlocking {
+    fun modelListsStayLocalUntilRefreshAndSurviveFailedRequests() = runBlocking {
         val connection = "fixture-${UUID.randomUUID()}"
         val latest = listOf("gpt-6.2-sol" to "GPT-6.2 Sol")
+        suspend fun local(id: String) = ModelCatalog(app).available(id) {
+            error("Opening the picker must not query the provider")
+        }
         try {
-            app.modelCatalog.available(connection) { listOf("old-model" to "Old model") }
-            assertEquals(ModelCatalog.Choices(latest), ModelCatalog(app).available(connection) { latest })
-            assertEquals(
-                ModelCatalog.Choices(latest, cached = true),
-                ModelCatalog(app).available(connection) { throw IOException("offline") }
-            )
+            assertTrue(local(connection).isEmpty())
+            app.modelCatalog.available(connection, refresh = true) { latest }
+            assertEquals(latest, local(connection))
+            assertTrue(local("$connection-other").isEmpty())
             try {
-                app.modelCatalog.available(connection) { throw ProviderFailure("chatgpt_http_403") }
+                app.modelCatalog.available(connection, refresh = true) { throw ProviderFailure("chatgpt_http_403") }
                 fail("An authorization error must not be hidden by the cache")
             } catch (error: ProviderFailure) {
                 assertEquals("chatgpt_http_403", error.reason)
             }
-            assertEquals(ModelCatalog.Choices(emptyList()), app.modelCatalog.available(connection) { emptyList() })
+            assertEquals(latest, local(connection))
+            app.modelCatalog.available(connection, refresh = true) { emptyList() }
+            assertTrue(local(connection).isEmpty())
         } finally {
             app.modelCatalog.forget(connection)
         }

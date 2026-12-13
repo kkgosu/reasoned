@@ -25,11 +25,11 @@ import com.kkgosu.reasoned.model.ChatGptStatus
 import com.kkgosu.reasoned.ui.ChoiceBottomSheet
 import com.kkgosu.reasoned.ui.adapters.rowLabel
 import com.kkgosu.reasoned.ui.adapters.TextListAdapter
+import com.kkgosu.reasoned.ui.showModelPicker
 import com.kkgosu.reasoned.ui.text.runtimeError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -40,7 +40,6 @@ class ProviderSettingsFragment : ToolbarFragment(R.layout.fragment_shell) {
     private var pageView: View? = null
     private var scope: CoroutineScope? = null
     private var dialog: Dialog? = null
-    private var modelsJob: Job? = null
     private var pendingPlan = false
     private lateinit var app: ReasonedApplication
     private val preferences get() = app.providerPreferences
@@ -241,7 +240,11 @@ class ProviderSettingsFragment : ToolbarFragment(R.layout.fragment_shell) {
         val entries = mutableListOf<Pair<String, CharSequence>>()
         entries += plan?.id.orEmpty() to context.rowLabel(
             getString(R.string.chatgpt_use_plan),
-            if (plan?.connected == true && plan.plan) getString(R.string.provider_account_connected) else ""
+            when {
+                plan?.expired == true -> getString(R.string.provider_account_expired)
+                plan?.connected == true && plan.plan -> getString(R.string.provider_account_connected)
+                else -> ""
+            }
         )
         entries += (custom ?: Connections.key(Connections.CUSTOM)) to
             if (custom == null) getString(R.string.provider_custom) else app.providerLabel(custom)
@@ -273,70 +276,43 @@ class ProviderSettingsFragment : ToolbarFragment(R.layout.fragment_shell) {
     }
 
     private fun chooseModel() {
-        if (modelsJob?.isActive == true) return
         val views = pageView ?: return
         val target = connection
-        modelsJob = scope?.launch {
-            val selected = app.savedModel(target)
-            try {
-                status(R.string.runtime_models_loading)
-                val catalog = app.models(target)
-                val models = catalog.models
-                if (pageView !== views || connection != target) return@launch
-                dialog = ChoiceBottomSheet(
-                    views.context, R.string.runtime_model, models.map { views.context.rowLabel(it.second, it.first) },
-                    models.indexOfFirst { it.first == selected },
-                    onConfirm = { index -> saveModel(target, models[index].first) },
-                    onRefresh = ::chooseModel,
-                    onManual = { manualModel() },
-                    message = when {
-                        catalog.cached -> R.string.runtime_models_cached
-                        models.isEmpty() -> R.string.provider_model_empty
-                        else -> 0
-                    }
-                ).apply {
-                    setOnDismissListener { if (dialog === it) dialog = null }
-                    show()
-                }
-                status(if (models.isEmpty()) R.string.provider_model_empty else 0)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                if (pageView === views && connection == target) {
-                    status(0)
-                    manualModel(error)
-                }
-            } finally {
-                if (pageView === views && connection == target) render(views)
-            }
-        }
+        if (dialog?.isShowing == true) return
+        dialog = views.context.showModelPicker(
+            scope ?: return, target, app.savedModel(target),
+            onConfirm = { if (connection == target) saveModel(target, it) },
+            onDismiss = { if (dialog === it) dialog = null },
+            onManual = { sheet -> manualModel(target, sheet) }
+        )
     }
 
-    private fun manualModel(error: Exception? = null) {
+    private fun manualModel(target: String, sheet: ChoiceBottomSheet): Dialog {
         val body = layoutInflater.inflate(R.layout.dialog_session_name, null)
         val input = body.findViewById<EditText>(R.id.session_name).apply {
             inputType = InputType.TYPE_CLASS_TEXT
             setSingleLine(true)
             hint = context.getString(R.string.runtime_model_hint)
-            setText(app.savedModel(connection))
+            setText(app.savedModel(target))
         }
-        val builder = AlertDialog.Builder(input.context).setTitle(R.string.provider_model_manual)
+        return AlertDialog.Builder(input.context).setTitle(R.string.provider_model_manual)
             .setView(body)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                val value = input.text.toString().trim()
-                if (!WireProvider.MODEL_ID.matches(value) || value.startsWith("sk-"))
-                    status(R.string.runtime_model_invalid)
-                else saveModel(connection, value)
-            }
+            .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(android.R.string.cancel, null)
-            .setOnDismissListener { dialog = null }
-        if (error != null) builder.setMessage(
-            input.context.getString(
-                R.string.runtime_models_error,
-                input.context.runtimeError((error as? ProviderFailure)?.reason ?: "provider_unavailable")
-            )
-        )
-        dialog = builder.show()
+            .create().apply {
+                window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                show()
+                getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                    val value = input.text.toString().trim()
+                    if (!WireProvider.MODEL_ID.matches(value) || value.startsWith("sk-")) {
+                        input.error = input.context.getString(R.string.runtime_model_invalid)
+                    } else if (connection == target) {
+                        dismiss()
+                        sheet.dismiss()
+                        saveModel(target, value)
+                    }
+                }
+            }
     }
 
     private fun saveModel(target: String, model: String) {
@@ -437,12 +413,21 @@ class ProviderSettingsFragment : ToolbarFragment(R.layout.fragment_shell) {
             connection = active.id
             app.saveConnection(active.id)
         }
-        views.findViewById<TextView>(R.id.runtime_chatgpt_status).text = when {
-            state.busy -> views.context.getString(R.string.chatgpt_browser_pending)
-            state.error.isNotEmpty() -> views.context.runtimeError(state.error)
-            active?.connected == true && active.plan -> views.context.getString(R.string.chatgpt_connected, active.label)
-            active?.connected == true -> views.context.getString(R.string.chatgpt_permission_missing, active.label)
-            else -> views.context.getString(R.string.chatgpt_disconnected)
+        views.findViewById<TextView>(R.id.runtime_chatgpt_status).apply {
+            val expired = active?.expired == true
+            text = when {
+                state.busy -> context.getString(R.string.chatgpt_browser_pending)
+                state.error.isNotEmpty() -> context.runtimeError(state.error)
+                expired -> context.getString(
+                    if (active?.canRefresh == true && active.plan) R.string.chatgpt_expired
+                    else R.string.chatgpt_error_expired
+                )
+                active?.connected == true && active.plan -> context.getString(R.string.chatgpt_connected, active.label)
+                active?.connected == true -> context.getString(R.string.chatgpt_permission_missing, active.label)
+                else -> context.getString(R.string.chatgpt_disconnected)
+            }
+            val warning = !state.busy && (expired || state.error.isNotEmpty())
+            setTextColor(context.getColor(if (warning) R.color.answer_incorrect else R.color.muted_foreground))
         }
         val account = views.findViewById<Button>(R.id.runtime_chatgpt_account)
         account.text = active?.label ?: account.context.getString(R.string.chatgpt_accounts)
@@ -503,13 +488,11 @@ class ProviderSettingsFragment : ToolbarFragment(R.layout.fragment_shell) {
         (dialog as? ChoiceBottomSheet)?.dismissWithoutAnimation() ?: dialog?.dismiss()
         dialog = null
         scope?.cancel(); scope = null
-        modelsJob = null
         super.onHidden()
     }
 
     override fun onDestroyView() {
         scope?.cancel(); scope = null
-        modelsJob = null
         (dialog as? ChoiceBottomSheet)?.dismissWithoutAnimation() ?: dialog?.dismiss()
         dialog = null
         pageView = null

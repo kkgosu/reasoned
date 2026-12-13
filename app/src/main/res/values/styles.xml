@@ -124,10 +124,6 @@
         <item name="android:paddingStart">@dimen/space_16</item>
         <item name="android:paddingEnd">@dimen/space_16</item>
     </style>
-    <style name="Widget.Harness.Navigation.Preference.Transfer">
-        <item name="android:paddingStart">0dp</item>
-        <item name="android:paddingEnd">0dp</item>
-    </style>
     <style name="Widget.Harness.BillingChoice" parent="Widget.Harness.CheckRow">
         <item name="android:gravity">center_vertical|start</item>
         <item name="android:fontFamily">@font/prose</item>

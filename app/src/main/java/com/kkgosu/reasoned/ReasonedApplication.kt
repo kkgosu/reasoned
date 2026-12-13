@@ -20,7 +20,6 @@ import com.kkgosu.reasoned.controllers.SessionRuntime
 import com.kkgosu.reasoned.storage.CredentialStore
 import com.kkgosu.reasoned.storage.ModelCatalog
 import com.kkgosu.reasoned.storage.SessionStore
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -96,24 +95,16 @@ class ReasonedApplication : Application() {
         return WireProvider(config, { credentialStore(config.credentialId).read().orEmpty() })
     }
 
-    /** Discover on each picker open. Curated providers still list their models if discovery fails. */
-    internal suspend fun models(connection: String): ModelCatalog.Choices =
+    internal suspend fun models(connection: String, refresh: Boolean): List<Pair<String, String>> =
         withContext(Dispatchers.IO) {
-            if (Connections.isPlan(connection)) return@withContext modelCatalog.available(connection) {
+            if (Connections.isPlan(connection)) return@withContext modelCatalog.available(connection, refresh) {
                 chatGpt.models(connection).map { it.slug to it.name }
             }
             val provider = providerConfig(connection) ?: throw ProviderFailure("provider_unavailable")
-            val wire = WireProvider(provider, { credentialStore(provider.credentialId).read().orEmpty() })
-            if (provider.id == Connections.CUSTOM) return@withContext ModelCatalog.Choices(wire.models())
-            val curated = provider.models.map { it.id to it.name }
-            val discovered = try {
-                wire.models()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                emptyList()
+            val discovered = modelCatalog.available(connection, refresh) {
+                WireProvider(provider, { credentialStore(provider.credentialId).read().orEmpty() }).models()
             }
-            ModelCatalog.Choices((curated + discovered).distinctBy { it.first })
+            (provider.models.map { it.id to it.name } + discovered).distinctBy { it.first }
         }
 
     internal val providerPreferences: android.content.SharedPreferences

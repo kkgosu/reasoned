@@ -80,7 +80,9 @@ internal class ChatGptAuth(
                     it.getString("client"),
                     it.optString("email").ifBlank { "ChatGPT" },
                     it.optString("access").isNotEmpty(),
-                    PLAN_SCOPE in it.optString("scope").split(' ')
+                    PLAN_SCOPE in it.optString("scope").split(' '),
+                    it.optLong("expires"),
+                    it.optString("refresh").isNotEmpty()
                 )
             })
     }
@@ -228,12 +230,9 @@ internal class ChatGptAuth(
         mutex.withLock {
             val doc = copy()
             val profile = account(doc, id)
-            if (PLAN_SCOPE !in profile.optString("scope")
-                    .split(' ')
-            ) throw ProviderFailure("chatgpt_plan_permission_required")
-            if (profile.optString("access")
-                    .isEmpty()
-            ) throw ProviderFailure("chatgpt_sign_in_required")
+            if (profile.optString("access").isEmpty()) throw ProviderFailure("chatgpt_sign_in_required")
+            if (PLAN_SCOPE !in profile.optString("scope").split(' '))
+                throw ProviderFailure("chatgpt_plan_permission_required")
             if (profile.optLong("expires") <= System.currentTimeMillis() + 60_000) {
                 val refresh = profile.optString("refresh").takeIf { it.isNotEmpty() }
                     ?: throw ProviderFailure("chatgpt_sign_in_required")
