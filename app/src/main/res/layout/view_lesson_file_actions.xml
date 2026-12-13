@@ -15,10 +15,9 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:layout_marginEnd="@dimen/space_8"
-        android:background="@drawable/button_composer"
         android:drawableTop="@drawable/ic_attach"
         android:drawablePadding="@dimen/space_8"
-        android:paddingVertical="@dimen/space_24"
+        android:paddingVertical="@dimen/space_12"
         android:text="@string/attachment_files" />
 
     <Button
@@ -27,9 +26,8 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:background="@drawable/button_composer"
         android:drawableTop="@drawable/ic_folder"
         android:drawablePadding="@dimen/space_8"
-        android:paddingVertical="@dimen/space_24"
+        android:paddingVertical="@dimen/space_12"
         android:text="@string/attachment_folder" />
 </LinearLayout>

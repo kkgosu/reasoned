@@ -24,6 +24,7 @@ import com.kkgosu.reasoned.storage.mergeKnowledge
 import com.kkgosu.reasoned.storage.recordExtraction
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
@@ -323,16 +324,16 @@ class SessionManagementTest {
                         )
                     )
                 }
-                automation.waitForIdle(300, 3000)
-                val root = automation.rootInActiveWindow
-                assertTrue(
-                    root.findAccessibilityNodeInfosByText(app.getString(R.string.session_rename))
-                        .isNotEmpty()
-                )
-                assertTrue(
-                    root.findAccessibilityNodeInfosByText(app.getString(R.string.session_delete))
-                        .isNotEmpty()
-                )
+                val rename = app.getString(R.string.session_rename)
+                val delete = app.getString(R.string.session_delete)
+                withTimeout(5000) {
+                    while (true) {
+                        val root = automation.rootInActiveWindow
+                        if (root != null && root.findAccessibilityNodeInfosByText(rename).isNotEmpty() &&
+                            root.findAccessibilityNodeInfosByText(delete).isNotEmpty()) break
+                        delay(20)
+                    }
+                }
             }
         } finally {
             app.runtime.stop().join()

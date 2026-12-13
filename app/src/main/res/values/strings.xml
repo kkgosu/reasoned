@@ -5,22 +5,22 @@
     <string name="home_empty">No knowledge yet. Future lessons will connect propositions, reasoning, and the evidence behind them here.</string>
     <string name="foundation_status">Phase 2 · Local preview\nAuthored lessons, no AI connection.</string>
     <string name="style_reference">Style reference</string>
-    <string name="type_title_label">CMU SERIF BOLD · TITLES</string>
+    <string name="type_title_label">CMU Serif Bold: lesson titles</string>
     <string name="type_title_sample">One step at a time.</string>
-    <string name="type_prose_label">SOURCE SANS 3 · PROSE</string>
+    <string name="type_prose_label">Source Sans 3: reading and controls</string>
     <string name="type_prose_sample">An explanation should connect a new idea to something you already understand. <b>Reasoning</b> gives the connection meaning.</string>
-    <string name="type_ui_label">JETBRAINS MONO · CONTROLS</string>
-    <string name="type_ui_sample">PROBE → PLAN → TEACH → PRACTICE</string>
-    <string name="surface_label">SURFACES · QUIET, NOT DECORATIVE</string>
-    <string name="surface_sample">Surface #1C1C1C\nBorder #434343 · radius 16 dp</string>
-    <string name="type_scale_label">TYPE LADDER · SCALES WITH ANDROID</string>
-    <string name="type_scale_11">11 · LABEL</string>
-    <string name="type_scale_12_5">12.5 · Metadata</string>
-    <string name="type_scale_14">14 · Controls</string>
-    <string name="type_scale_16">16 · Reading</string>
-    <string name="type_scale_20">20 · Subheading</string>
-    <string name="type_scale_25">25 · Screen title</string>
-    <string name="type_scale_32">32 · Prominent title</string>
+    <string name="type_ui_label">JetBrains Mono: code</string>
+    <string name="type_ui_sample">val slope = 2 * x</string>
+    <string name="surface_label">Functional surface</string>
+    <string name="surface_sample">Surface #1C1C1C\nCorner radius 12 dp</string>
+    <string name="type_scale_label">Type scale</string>
+    <string name="type_scale_14_label">14 sp label</string>
+    <string name="type_scale_13">13 sp metadata</string>
+    <string name="type_scale_14">15 sp controls</string>
+    <string name="type_scale_16">16 sp reading</string>
+    <string name="type_scale_20">20 sp section heading</string>
+    <string name="type_scale_toolbar">20 sp toolbar</string>
+    <string name="type_scale_32">32 sp lesson title</string>
     <string name="draft_hint">A sample draft. Type here to check restoration.</string>
     <string name="return_home">Return home</string>
     <string name="sample_lesson_label">SAMPLE LESSON</string>
@@ -51,16 +51,16 @@
         <item>Stay at x = 3.</item>
         <item>I don’t know</item>
     </string-array>
-    <string name="confidence_label">CONFIDENCE · %1$d%%</string>
-    <string name="confidence_unavailable">CONFIDENCE · NOT GIVEN</string>
+    <string name="confidence_label">Confidence: %1$d%%</string>
+    <string name="confidence_unavailable">Confidence not given</string>
     <string name="confidence_accessibility">Confidence in your answer</string>
     <string name="thinking_label">YOUR THINKING</string>
     <string name="thinking_hint">Your reasoning (optional)</string>
     <string name="submit_answer">Submit answer</string>
-    <string name="your_answer">YOUR ANSWER</string>
-    <string name="your_answer_confidence">YOUR ANSWER · %1$d%% CONFIDENCE</string>
+    <string name="your_answer">Your answer</string>
+    <string name="your_answer_confidence">Your answer (%1$d%% confidence)</string>
     <string name="your_note">YOUR NOTE</string>
-    <string name="lesson_correct">Yes: a positive derivative means the function rises to the right. A small step left lowers f(x). Subtracting a positive gradient makes exactly that move. Try explaining why a very large step could still overshoot the minimum.</string>
+    <string name="lesson_correct">A positive derivative means the function rises to the right. A small step left lowers f(x). Subtracting a positive gradient makes exactly that move. Try explaining why a very large step could still overshoot the minimum.</string>
     <string name="lesson_repair">Look again at the sign: f′(3) = 6 is positive. Going right raises the function, while a small step left lowers it. Subtracting η · 6 from 3 moves left. Read the example, then try the prediction again.</string>
     <string name="lesson_uncertain">Start with the slope: f′(3) = 6. A positive slope means the function rises as x increases. To lower it, take a small step in the other direction. Read the example, then try the prediction again.</string>
     <string name="lesson_reveal">The direction is left: f′(3) = 6, so subtracting a small positive multiple moves x toward zero. This preview ends the check after three attempts. A real teacher would use your reasoning to decide what to revisit; this authored mock does not assess it.</string>

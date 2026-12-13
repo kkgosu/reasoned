@@ -68,47 +68,44 @@
         android:layout_marginStart="@dimen/space_16"
         android:layout_marginEnd="@dimen/space_16"
         android:layout_weight="3"
-        android:background="@drawable/surface_outline"
+        android:background="@drawable/question_panel"
         android:orientation="vertical"
-        android:padding="@dimen/space_12"
+        android:paddingHorizontal="@dimen/space_12"
         android:visibility="gone">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:baselineAligned="false"
-            android:gravity="center_vertical">
-
-            <TextView
-                android:id="@+id/question_heading"
-                android:gravity="center_vertical|start"
-                android:paddingHorizontal="@dimen/space_8"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:accessibilityHeading="true"
-                android:text="@string/runtime_question"
-                android:textAppearance="@style/TextAppearance.Harness.Label" />
-
-            <Button
-                android:id="@+id/collapse_question"
-                style="@style/Widget.Harness.Button.Secondary"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/read_lesson" />
-        </LinearLayout>
 
         <ScrollView
             android:id="@+id/question_scroll"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:fillViewport="true">
+            android:layout_height="match_parent">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/question_heading"
+                        android:gravity="center_vertical|start"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:accessibilityHeading="true"
+                        android:text="@string/runtime_question"
+                        android:textAppearance="@style/TextAppearance.Harness.Label" />
+
+                    <Button
+                        android:id="@+id/collapse_question"
+                        style="@style/Widget.Harness.Button.Composer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/read_lesson" />
+                </LinearLayout>
 
                 <com.kkgosu.reasoned.ui.text.MarkdownContentView
                     android:layout_width="match_parent"
@@ -118,7 +115,7 @@
                         android:id="@+id/question_text"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:lineSpacingMultiplier="1.5"
+                        android:lineSpacingMultiplier="@dimen/reading_leading"
                         android:textAppearance="@style/TextAppearance.Harness.Prose"
                         android:textIsSelectable="true" />
                 </com.kkgosu.reasoned.ui.text.MarkdownContentView>
@@ -132,33 +129,59 @@
 
                 <CheckBox
                     android:id="@+id/question_dont_know"
-                    style="@style/Widget.Harness.CheckRow"
+                    style="@style/Widget.Harness.Choice"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/space_8"
-                    android:minHeight="@dimen/touch_target"
                     android:text="@string/runtime_dont_know"
-                    android:textAppearance="@style/TextAppearance.Harness.Prose" />
+                    android:textColor="@color/foreground" />
 
                 <TextView
                     android:id="@+id/confidence_label"
+                    android:layout_marginTop="@dimen/space_12"
                     android:gravity="center_vertical|start"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/space_12"
-                    android:labelFor="@id/question_confidence"
+                    android:importantForAccessibility="no"
                     android:textAppearance="@style/TextAppearance.Harness.Label" />
 
                 <SeekBar
                     android:id="@+id/question_confidence"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:paddingHorizontal="@dimen/space_12"
                     android:contentDescription="@string/runtime_confidence_steps"
                     android:max="5"
                     android:minHeight="@dimen/touch_target"
-                    android:progress="3"
+                    android:maxHeight="@dimen/space_4"
+                    android:progressDrawable="@drawable/confidence_track"
                     android:progressTint="@color/foreground"
-                    android:thumbTint="@color/foreground" />
+                    android:splitTrack="false"
+                    android:tickMark="@drawable/confidence_tick"
+                    android:thumb="@drawable/confidence_thumb" />
+
+                <LinearLayout
+                    android:id="@+id/confidence_endpoints"
+                    android:paddingHorizontal="@dimen/space_12"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/confidence_low"
+                        android:textAppearance="@style/TextAppearance.Harness.Meta" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:text="@string/confidence_high"
+                        android:textAppearance="@style/TextAppearance.Harness.Meta" />
+                </LinearLayout>
             </LinearLayout>
         </ScrollView>
     </LinearLayout>
@@ -170,7 +193,7 @@
         android:layout_marginStart="@dimen/space_16"
         android:layout_marginEnd="@dimen/space_16"
         android:layout_marginBottom="@dimen/space_8"
-        android:background="@drawable/composer_background"
+        android:background="@drawable/dock_background"
         android:orientation="vertical"
         android:padding="@dimen/space_8">
 
@@ -181,10 +204,10 @@
             style="@style/Widget.Harness.Input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@android:color/transparent"
+            android:background="@null"
             android:gravity="top|start"
             android:hint="@string/runtime_reading_thinking_hint"
-            android:maxLines="3"
+            android:maxLines="2"
             android:minLines="1"
             android:visibility="gone" />
 
@@ -201,11 +224,13 @@
             style="@style/Widget.Harness.Input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@android:color/transparent"
+            android:background="@drawable/answer_input"
+            android:layout_marginHorizontal="@dimen/space_4"
+            android:layout_marginBottom="@dimen/space_8"
             android:gravity="top|start"
             android:hint="@string/runtime_answer_hint"
-            android:maxLines="4"
-            android:minLines="2"
+            android:maxLines="3"
+            android:minLines="1"
             android:visibility="gone" />
 
         <EditText
@@ -213,11 +238,14 @@
             style="@style/Widget.Harness.Input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@android:color/transparent"
+            android:background="@null"
             android:gravity="top|start"
             android:hint="@string/runtime_composer_hint"
-            android:maxLines="4"
-            android:minLines="2" />
+            android:paddingStart="@dimen/space_4"
+            android:paddingEnd="@dimen/space_4"
+            android:paddingTop="@dimen/space_4"
+            android:paddingBottom="@dimen/space_4"
+            android:maxLines="5" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -225,12 +253,22 @@
             android:baselineAligned="false"
             android:gravity="center_vertical">
 
+            <ImageButton
+                android:id="@+id/attachment_add"
+                style="@style/Widget.Harness.IconButton"
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:contentDescription="@string/attachment_add"
+                android:tooltipText="@string/attachment_add"
+                android:src="@drawable/ic_attach" />
+
             <HorizontalScrollView
+                android:id="@+id/session_tools"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:fillViewport="true"
-                android:scrollbars="none">
+                android:scrollbars="horizontal">
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -240,18 +278,17 @@
 
                     <Button
                         android:id="@+id/session_model"
-                        style="@style/Widget.Harness.Button.Composer"
+                        style="@style/Widget.Harness.Button.Composer.Tool"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="@dimen/space_8"
                         android:ellipsize="end"
-                        android:maxWidth="180dp"
+                        android:maxWidth="144dp"
                         android:maxLines="1"
                         android:text="@string/runtime_model" />
 
                     <Button
                         android:id="@+id/session_thinking"
-                        style="@style/Widget.Harness.Button.Composer"
+                        style="@style/Widget.Harness.Button.Composer.Tool"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:maxLines="1"
@@ -259,23 +296,14 @@
                 </LinearLayout>
             </HorizontalScrollView>
 
-            <ImageButton
-                android:id="@+id/attachment_add"
-                style="@style/Widget.Harness.IconButton"
-                android:layout_width="@dimen/touch_target"
-                android:layout_height="@dimen/touch_target"
-                android:layout_marginStart="@dimen/space_8"
-                android:contentDescription="@string/attachment_add"
-                android:tooltipText="@string/attachment_add"
-                android:src="@drawable/ic_add" />
-
             <Button
                 android:id="@+id/composer_action"
                 style="@style/Widget.Harness.Button"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/space_8"
+                android:layout_marginStart="@dimen/space_4"
                 android:minWidth="@dimen/touch_target"
+                android:maxWidth="144dp"
                 android:text="@string/runtime_send" />
         </LinearLayout>
     </LinearLayout>

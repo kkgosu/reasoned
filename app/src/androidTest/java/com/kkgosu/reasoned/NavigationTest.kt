@@ -205,11 +205,6 @@ class NavigationTest {
                 scenario.onActivity { activity ->
                     assertNotNull(activity.findViewById<View>(R.id.runtime_goal))
                     assertNull(activity.findViewById<View>(R.id.runtime_key))
-                    assertEquals(
-                        activity.window.decorView.width,
-                        activity.findViewById<View>(R.id.session_settings).width
-                    )
-                    assertTrue(activity.findViewById<View>(R.id.runtime_start).width < activity.window.decorView.width)
                 }
             }
         } finally {

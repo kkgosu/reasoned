@@ -7,11 +7,12 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingVertical="@dimen/space_24">
+        android:paddingTop="@dimen/space_8"
+        android:paddingBottom="@dimen/space_24">
 
         <ImageView
-            android:layout_width="80dp"
-            android:layout_height="80dp"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
             android:layout_gravity="center_horizontal"
             android:importantForAccessibility="no"
             android:src="@mipmap/ic_launcher" />
@@ -19,18 +20,19 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/space_24"
-            android:layout_marginTop="@dimen/space_16"
+            android:layout_marginHorizontal="@dimen/space_16"
+            android:layout_marginTop="@dimen/space_4"
             android:gravity="center"
             android:text="@string/app_name"
+            android:textSize="@dimen/text_28"
             android:textAppearance="@style/TextAppearance.Harness.Title" />
 
         <TextView
             android:id="@+id/about_version"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/space_24"
-            android:layout_marginTop="@dimen/space_8"
+            android:layout_marginHorizontal="@dimen/space_16"
+            android:layout_marginTop="@dimen/space_4"
             android:gravity="center"
             android:textAppearance="@style/TextAppearance.Harness.Meta" />
 
@@ -40,15 +42,16 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
-            android:layout_marginHorizontal="@dimen/space_24"
+            android:layout_marginHorizontal="@dimen/space_16"
             android:layout_marginTop="@dimen/space_8"
             android:text="@string/about_check_updates" />
 
         <TextView
             android:id="@+id/about_update_status"
+            android:visibility="gone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/space_24"
+            android:layout_marginHorizontal="@dimen/space_16"
             android:layout_marginTop="@dimen/space_8"
             android:accessibilityLiveRegion="polite"
             android:gravity="center"
@@ -57,14 +60,15 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/space_24"
+            android:layout_marginHorizontal="@dimen/space_16"
             android:layout_marginTop="@dimen/space_16"
+            android:lineSpacingMultiplier="@dimen/reading_leading"
             android:text="@string/settings_about_body"
             android:textAppearance="@style/TextAppearance.Harness.Prose" />
 
         <Button
             android:id="@+id/settings_reference"
-            style="@style/Widget.Harness.Navigation"
+            style="@style/Widget.Harness.Navigation.Preference.Settings"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_8"
@@ -73,19 +77,22 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/space_24"
-            android:layout_marginTop="@dimen/space_24"
+            android:layout_marginHorizontal="@dimen/space_16"
+            android:layout_marginTop="@dimen/space_16"
             android:accessibilityHeading="true"
             android:gravity="center_vertical|start"
             android:text="@string/settings_privacy_heading"
-            android:textAppearance="@style/TextAppearance.Harness.Label" />
+            android:textStyle="bold"
+            android:textAppearance="@style/TextAppearance.Harness.Section" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/space_24"
-            android:layout_marginTop="@dimen/space_16"
+            android:layout_marginHorizontal="@dimen/space_16"
+            android:layout_marginTop="@dimen/space_8"
             android:text="@string/settings_privacy_body"
+            android:lineSpacingMultiplier="@dimen/reading_leading"
+            android:textIsSelectable="true"
             android:textAppearance="@style/TextAppearance.Harness.Prose" />
     </LinearLayout>
 </ScrollView>

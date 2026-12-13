@@ -16,7 +16,7 @@
     <string name="chatgpt_models_failed">Could not load models. Check your connection and refresh.</string>
     <string name="chatgpt_browser_pending">Finish sign-in in your browser. If the app closes or five minutes pass, sign in again.</string>
     <string name="chatgpt_disconnected">Sign in to ChatGPT.</string>
-    <string name="chatgpt_connected">%1$s · Connected</string>
+    <string name="chatgpt_connected">%1$s (connected)</string>
     <string name="chatgpt_permission_missing">%1$s\nPlan access isn’t authorized. Continue with ChatGPT to review permissions.</string>
     <string name="chatgpt_signed_out">Signed out. Local tokens removed; registration kept for next sign-in.</string>
     <string name="chatgpt_revocation_unconfirmed">Local sign-in cleared. Remote revocation unconfirmed; disconnect the app in ChatGPT settings via Manage usage.</string>

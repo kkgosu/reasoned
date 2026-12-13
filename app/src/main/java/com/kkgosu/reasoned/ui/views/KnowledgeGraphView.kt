@@ -2,11 +2,9 @@ package com.kkgosu.reasoned.ui.views
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
-import android.animation.ArgbEvaluator
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.RectF
@@ -36,8 +34,10 @@ class KnowledgeGraphView @JvmOverloads constructor(context: Context, attrs: Attr
         private set
     var onSelection: ((GraphNode?) -> Unit)? = null
     private val density = resources.displayMetrics.density
-    private var fitScale = 1f
-    private val labelSize = resources.getDimension(R.dimen.text_12_5)
+    private var fittedCamera = camera
+    private val fitScale get() = fittedCamera.scale
+    val canFit get() = initialized && snapshot?.nodes?.isNotEmpty() == true && !camera.isFittedTo(fittedCamera)
+    private val labelSize = resources.getDimension(R.dimen.text_14)
     private var fadingSelectionId: String? = null
     private var selectionProgress = 1f
     private var selectionAnimator: ValueAnimator? = null
@@ -46,24 +46,44 @@ class KnowledgeGraphView @JvmOverloads constructor(context: Context, attrs: Attr
     private var matches: Set<String> = emptySet()
     private val ink = context.getColor(R.color.foreground)
     private val muted = context.getColor(R.color.muted_foreground)
-    private val labelColorEvaluator = ArgbEvaluator()
+    private val palette = intArrayOf(
+        R.color.graph_region_0, R.color.graph_region_1, R.color.graph_region_2,
+        R.color.graph_region_3, R.color.graph_region_4, R.color.graph_region_5
+    ).map(context::getColor).toIntArray()
+    internal var selectedPoint: GraphPoint? = null
+        private set
+    private var related: Set<String> = emptySet()
+    private val backdrop = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.background) }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val labelPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = resources.getFont(R.font.prose)
-        textSize = resources.getDimension(R.dimen.text_12_5)
+        textSize = labelSize
     }
-    private val regionLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = resources.getFont(R.font.ui)
-        textSize = resources.getDimension(R.dimen.text_12_5)
+    private val regionLabelPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = resources.getFont(R.font.prose)
+        textSize = labelSize
         textAlign = Paint.Align.CENTER
-        color = muted
+        color = ink
     }
+    private val fitPadding = maxOf(20 * density, regionLabelPaint.descent() - regionLabelPaint.ascent() + 16 * density)
     private var regionPaints: List<Paint> = emptyList()
     private var labels: List<String> = emptyList()
-    private var labelWidths: List<Float> = emptyList()
-    private var labelBounds: List<RectF> = emptyList()
+    private var labelWidths = FloatArray(0)
+    private var regionLabels: List<String> = emptyList()
+    private var regionWidths = FloatArray(0)
+    private val cell = 4f * density
+    private var columns = 0
+    private var occupied = BooleanArray(0)
     private val scratch = RectF()
-    private var drawnLabels = 0
+    private val tooltipBounds = RectF()
+
+    fun reserveTooltip(tooltip: View) {
+        if (!tooltip.isEnabled || tooltip.visibility != VISIBLE) tooltipBounds.setEmpty()
+        else tooltipBounds.set(tooltip.x - left, tooltip.y - top,
+            tooltip.x - left + tooltip.width, tooltip.y - top + tooltip.height)
+        invalidate()
+    }
+
     private var lastFocusX = 0f
     private var lastFocusY = 0f
     private val scaleDetector =
@@ -123,19 +143,16 @@ class KnowledgeGraphView @JvmOverloads constructor(context: Context, attrs: Attr
 
     fun setSnapshot(value: GraphSnapshot) {
         snapshot = value
-        val colors = intArrayOf(
-            R.color.graph_region_0, R.color.graph_region_1, R.color.graph_region_2,
-            R.color.graph_region_3, R.color.graph_region_4, R.color.graph_region_5
-        )
-        regionPaints = value.regions.mapIndexed { index, region ->
+        regionPaints = value.regions.map { region ->
+            val tint = palette[region.cluster % palette.size]
             // Dither low-alpha gradients to avoid visible color bands on dark backgrounds.
             Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG).apply {
                 shader = RadialGradient(
                     region.x,
                     region.y,
                     region.radius,
-                    context.getColor(colors[index % colors.size]),
-                    Color.TRANSPARENT,
+                    tint and 0x00ffffff or 0x18000000,
+                    tint and 0x00ffffff,
                     Shader.TileMode.CLAMP
                 )
             }
@@ -149,8 +166,14 @@ class KnowledgeGraphView @JvmOverloads constructor(context: Context, attrs: Attr
                 TextUtils.TruncateAt.END
             ).toString()
         }
-        labelWidths = labels.map(labelPaint::measureText)
-        labelBounds = List(value.nodes.size + value.regions.size) { RectF() }
+        labelWidths = FloatArray(labels.size) { labelPaint.measureText(labels[it]) }
+        regionLabelPaint.textSize = labelSize
+        regionLabels = value.regions.map {
+            TextUtils.ellipsize(it.label, regionLabelPaint, 144 * density, TextUtils.TruncateAt.END).toString()
+        }
+        regionWidths = FloatArray(regionLabels.size) { regionLabelPaint.measureText(regionLabels[it]) }
+        selectedPoint = null
+        related = emptySet()
         initializeCamera()
         updateSelection()
     }
@@ -167,6 +190,7 @@ class KnowledgeGraphView @JvmOverloads constructor(context: Context, attrs: Attr
             selectionAnimator?.cancel()
             fadingSelectionId = selectedId
             selectedId = point?.node?.id
+            tooltipBounds.setEmpty()
             selectionProgress = 1f
             if (isShown && ValueAnimator.areAnimatorsEnabled()) {
                 selectionProgress = 0f
@@ -191,11 +215,8 @@ class KnowledgeGraphView @JvmOverloads constructor(context: Context, attrs: Attr
     }
 
     fun fit() {
-        val bounds = snapshot?.bounds ?: return
-        if (width <= 0 || height <= 0) return
-        camera = GraphCamera.fit(bounds, width, height, 24 * density)
-        fitScale = camera.scale
-        initialized = true
+        if (!initialized) return
+        camera = fittedCamera
         updateSelection()
     }
 
@@ -207,15 +228,22 @@ class KnowledgeGraphView @JvmOverloads constructor(context: Context, attrs: Attr
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
+        columns = (w / cell).toInt() + 1
+        occupied = BooleanArray(columns * ((h / cell).toInt() + 1))
         initializeCamera()
         updateSelection()
     }
 
     private fun updateSelection() {
-        val node =
-            snapshot?.nodes?.firstOrNull { it.node.id == selectedId && !it.node.implication }?.node
-        selectedId = node?.id
-        onSelection?.invoke(node)
+        val point = selectedId?.let { id ->
+            selectedPoint?.takeIf { it.node.id == id } ?: snapshot?.nodes?.firstOrNull { it.node.id == id && !it.node.implication }
+        }
+        if (point !== selectedPoint) {
+            selectedPoint = point
+            related = if (point == null) emptySet() else snapshot!!.relatedIds(point.node.id)
+        }
+        selectedId = point?.node?.id
+        onSelection?.invoke(point?.node)
         invalidate()
     }
 
@@ -232,7 +260,7 @@ class KnowledgeGraphView @JvmOverloads constructor(context: Context, attrs: Attr
     private fun initializeCamera() {
         val bounds = snapshot?.bounds ?: return
         if (width <= 0 || height <= 0) return
-        val fit = GraphCamera.fit(bounds, width, height, 24 * density)
+        val fit = GraphCamera.fit(bounds, width, height, fitPadding)
         val saved = restored
         camera = when {
             saved != null && saved.hasCamera -> GraphCamera(
@@ -241,11 +269,11 @@ class KnowledgeGraphView @JvmOverloads constructor(context: Context, attrs: Attr
                 fit.scale * saved.zoom.coerceIn(0.5f, 12f)
             )
 
-            initialized -> camera.copy(scale = fit.scale * (camera.scale / fitScale))
+            initialized && !camera.isFittedTo(fittedCamera) -> camera.copy(scale = fit.scale * (camera.scale / fitScale))
             else -> fit
         }
         if (saved != null) selectedId = saved.selectedId
-        fitScale = fit.scale
+        fittedCamera = fit
         initialized = true
         restored = null
     }
@@ -276,28 +304,54 @@ class KnowledgeGraphView @JvmOverloads constructor(context: Context, attrs: Attr
             height / 2f - camera.y * camera.scale
         )
         canvas.scale(camera.scale, camera.scale)
-        data.regions.forEachIndexed { index, region ->
+        for (index in data.regions.indices) {
+            val region = data.regions[index]
             canvas.drawCircle(region.x, region.y, region.radius, regionPaints[index])
         }
-        paint.color = muted
-        paint.alpha = 115
-        paint.strokeWidth = density * 0.65f / camera.scale
-        data.edges.forEach { (from, to) -> canvas.drawLine(from.x, from.y, to.x, to.y, paint) }
+        for (index in data.edges.indices) {
+            val (from, to) = data.edges[index]
+            val active = from === selectedPoint || to === selectedPoint ||
+                (from.node.implication && from.node.id in related) ||
+                (to.node.implication && to.node.id in related)
+            val intra = from.node.cluster == to.node.cluster
+            paint.color = when {
+                active -> ink
+                intra -> palette[from.node.cluster % palette.size]
+                else -> muted
+            }
+            paint.alpha = when {
+                active -> 200
+                selectedPoint != null -> 36
+                intra -> 102
+                else -> 82
+            }
+            paint.strokeWidth = density * (if (active) 1.25f else 0.75f) / camera.scale
+            canvas.drawLine(from.x, from.y, to.x, to.y, paint)
+        }
         canvas.restore()
         val zoom = camera.scale / fitScale
-        labelPaint.textSize = labelSize * zoom
-        regionLabelPaint.textSize = labelSize * zoom
-        data.nodes.forEach { point ->
-            if (point.node.implication) return@forEach
+        val labelScale = zoom.coerceIn(1f, 1.35f)
+        labelPaint.textSize = labelSize * labelScale
+        regionLabelPaint.textSize = labelPaint.textSize
+        occupied.fill(false)
+        if (selectedPoint != null) {
+            scratch.set(tooltipBounds)
+            occupy(check = false)
+        }
+        for (index in data.nodes.indices) {
+            val point = data.nodes[index]
+            if (point.node.implication) continue
             val x = camera.screenX(point.x, width)
             val y = camera.screenY(point.y, height)
+            val extent = 10 * density
+            if (x < -extent || y < -extent || x > width + extent || y > height + extent) continue
             val selected = when (point.node.id) {
                 selectedId -> selectionProgress
                 fadingSelectionId -> 1f - selectionProgress
                 else -> 0f
             }
             val emphasis = if (point.node.id in matches) 1f else selected
-            paint.color = ink
+            paint.color = if (emphasis > 0) ink else palette[point.node.cluster % palette.size]
             if (emphasis > 0f) {
                 paint.alpha = (230 * emphasis).toInt()
                 paint.style = Paint.Style.STROKE
@@ -305,29 +359,37 @@ class KnowledgeGraphView @JvmOverloads constructor(context: Context, attrs: Attr
                 canvas.drawCircle(x, y, 9 * density, paint)
                 paint.style = Paint.Style.FILL
             }
-            paint.alpha = if (matches.isEmpty()) 230 else (80 + 150 * emphasis).toInt()
-            canvas.drawCircle(x, y, (2.5f + emphasis) * density, paint)
-        }
-        drawnLabels = 0
-        // Selected labels take precedence; suppress colliding labels, never enlarge the dots into cards.
-        data.nodes.forEachIndexed { index, point ->
-            if (point.node.id == selectedId) {
-                val opacity =
-                    if (point.node.id in matches || zoom >= 1.8f) 1f else selectionProgress
-                drawLabel(canvas, point, index, zoom, opacity)
+            paint.alpha = when {
+                emphasis > 0f || point.node.id in related -> 255
+                selectedPoint != null || matches.isNotEmpty() -> 86
+                else -> 220
             }
+            val radius = (3.25f + point.degree.coerceAtMost(6) * 0.6f + emphasis) * density
+            canvas.drawCircle(x, y, radius, paint)
+            scratch.set(x - radius, y - radius, x + radius, y + radius)
+            occupy(check = false)
         }
-        data.nodes.forEachIndexed { index, point ->
-            if (point.node.id != selectedId) {
-                val opacity = if (point.node.id in matches || zoom >= 1.8f) 1f else
-                    if (point.node.id == fadingSelectionId) 1f - selectionProgress else 0f
-                if (opacity > 0f) drawLabel(canvas, point, index, zoom, opacity)
+        // Home already labels the selected point in the actionable tooltip.
+        for (index in data.nodes.indices) {
+            val point = data.nodes[index]
+            if (point === selectedPoint) continue
+            val id = point.node.id
+            val opacity = when {
+                id in matches || id in related -> 1f
+                id == fadingSelectionId -> 1f - selectionProgress
+                selectedPoint == null && (zoom >= 1.6f || data.nodes.size <= 6) -> 1f
+                else -> 0f
             }
+            if (opacity > 0f) drawLabel(canvas, point, index, labelScale, opacity)
         }
-        if (zoom < 1.8f) data.regions.forEach { region ->
-            val x = camera.screenX(region.x, width)
-            val y = camera.screenY(region.y, height) + 38 * density * zoom
-            val halfWidth = regionLabelPaint.measureText(region.label) / 2
+        if (zoom < 1.6f && selectedPoint == null) for (index in data.regions.indices) {
+            val region = data.regions[index]
+            val halfWidth = regionWidths[index] * labelScale / 2
+            val center = camera.screenX(region.labelCenter, width)
+            if (center < 0 || center > width) continue
+            val x = center.coerceIn(halfWidth, maxOf(halfWidth, width - halfWidth))
+            val y = camera.screenY(region.nodeTop, height) - 14 * density - regionLabelPaint.descent()
+            regionLabelPaint.color = palette[region.cluster % palette.size]
             if (reserveLabel(
                     x - halfWidth,
                     y + regionLabelPaint.ascent(),
@@ -335,7 +397,8 @@ class KnowledgeGraphView @JvmOverloads constructor(context: Context, attrs: Attr
                     y + regionLabelPaint.descent()
                 )
             ) {
-                canvas.drawText(region.label, x, y, regionLabelPaint)
+                canvas.drawRoundRect(scratch, 4 * density, 4 * density, backdrop)
+                canvas.drawText(regionLabels[index], x, y, regionLabelPaint)
             }
         }
     }
@@ -349,7 +412,7 @@ class KnowledgeGraphView @JvmOverloads constructor(context: Context, attrs: Attr
     ) {
         if (opacity <= 0f || point.node.implication) return
         val x = camera.screenX(point.x, width)
-        val y = camera.screenY(point.y, height) + 14 * density * zoom
+        val y = camera.screenY(point.y, height) + 13 * density - labelPaint.ascent()
         val labelWidth = labelWidths[index] * zoom
         if (x < 0 || x > width || y < 0 || y > height) return
         val remaining = width - labelWidth
@@ -362,26 +425,29 @@ class KnowledgeGraphView @JvmOverloads constructor(context: Context, attrs: Attr
                 y + labelPaint.descent()
             )
         ) return
-        labelPaint.color = when {
-            point.node.id in matches -> ink
-            point.node.id == selectedId -> labelColorEvaluator.evaluate(
-                selectionProgress,
-                muted,
-                ink
-            ) as Int
-
-            else -> muted
-        }
+        canvas.drawRoundRect(scratch, 4 * density, 4 * density, backdrop)
+        labelPaint.color = ink
         labelPaint.alpha = (255 * opacity).toInt()
         canvas.drawText(labels[index], left, y, labelPaint)
     }
 
-    // ponytail: O(n²) label decluttering and linear picking suit 30 nodes; use a spatial index for large graphs.
     private fun reserveLabel(left: Float, top: Float, right: Float, bottom: Float): Boolean {
-        scratch.set(left - 4 * density, top, right + 4 * density, bottom)
+        if (top < 0 || bottom > height) return false
+        scratch.set(left - 4 * density, top - 2 * density, right + 4 * density, bottom + 2 * density)
+        return occupy(check = true)
+    }
+
+    // One screen-space mask for visible nodes and labels; no per-frame rectangles or pairwise scans.
+    private fun occupy(check: Boolean): Boolean {
         if (!scratch.intersect(0f, 0f, width.toFloat(), height.toFloat())) return false
-        if ((0 until drawnLabels).any { RectF.intersects(scratch, labelBounds[it]) }) return false
-        labelBounds[drawnLabels++].set(scratch)
+        val left = (scratch.left / cell).toInt()
+        val right = (scratch.right / cell).toInt()
+        val top = (scratch.top / cell).toInt()
+        val bottom = (scratch.bottom / cell).toInt()
+        if (check) for (row in top..bottom) {
+            for (i in row * columns + left..row * columns + right) if (occupied[i]) return false
+        }
+        for (row in top..bottom) occupied.fill(true, row * columns + left, row * columns + right + 1)
         return true
     }
 

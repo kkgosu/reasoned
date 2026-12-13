@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="lan_title">Nearby device</string>
-    <string name="lan_scan">Scan QR</string>
+    <string name="lan_scan">Scan QR code</string>
     <string name="lan_enter">Enter connection string</string>
     <string name="lan_connect">Connect</string>
     <string name="lan_send">Send lessons</string>

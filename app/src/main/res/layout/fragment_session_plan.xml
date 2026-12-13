@@ -3,9 +3,51 @@
     android:layout_height="match_parent">
 
     <LinearLayout
-        android:id="@+id/plan_nodes"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="@dimen/space_24" />
+        android:padding="@dimen/space_16">
+
+        <TextView
+            android:id="@+id/plan_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Harness.Title"
+            android:textSize="@dimen/text_28"
+            android:textIsSelectable="true" />
+
+        <TextView
+            android:id="@+id/plan_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:textAppearance="@style/TextAppearance.Harness.Label" />
+
+        <ProgressBar
+            android:id="@+id/plan_progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/space_4"
+            android:layout_marginTop="@dimen/space_8"
+            android:importantForAccessibility="no"
+            android:progressDrawable="@drawable/confidence_track"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/plan_nodes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_24"
+            android:orientation="vertical" />
+
+        <Button
+            android:id="@+id/plan_graph"
+            style="@style/Widget.Harness.Navigation.Preference"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="0dp"
+            android:paddingEnd="0dp"
+            android:text="@string/plan_graph"
+            android:visibility="gone" />
+    </LinearLayout>
 </ScrollView>

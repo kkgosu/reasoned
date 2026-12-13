@@ -1,0 +1,5 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:gravity="start|fill_vertical" android:width="2dp" android:start="@dimen/space_12">
+        <shape><solid android:color="@color/outline" /></shape>
+    </item>
+</layer-list>

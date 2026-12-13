@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingBottom="@dimen/space_16">
+    android:paddingBottom="@dimen/space_12">
 
     <View
         android:id="@+id/item_divider"
@@ -22,11 +22,22 @@
 
         <Button
             android:id="@+id/item_label"
+            android:stateListAnimator="@null"
             style="@style/Widget.Harness.Disclosure"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingStart="@dimen/space_24"
             android:paddingEnd="@dimen/space_24"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/side_speaker"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/space_8"
+            android:paddingHorizontal="@dimen/space_24"
+            android:textAppearance="@style/TextAppearance.Harness.Prose"
+            android:textStyle="bold"
             android:visibility="gone" />
 
         <com.kkgosu.reasoned.ui.text.MarkdownContentView
@@ -38,7 +49,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="@dimen/space_24"
-                android:lineSpacingMultiplier="1.5"
+                android:lineSpacingMultiplier="@dimen/reading_leading"
                 android:textAppearance="@style/TextAppearance.Harness.Prose"
                 android:textIsSelectable="true" />
         </com.kkgosu.reasoned.ui.text.MarkdownContentView>
@@ -46,11 +57,13 @@
         <Button
             android:id="@+id/side_clarify"
             style="@style/Widget.Harness.Disclosure"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:paddingStart="@dimen/space_24"
             android:paddingEnd="@dimen/space_24"
             android:text="@string/side_clarify"
+            android:gravity="center_vertical|end"
+            android:layout_gravity="end"
             android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>

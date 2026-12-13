@@ -2,7 +2,8 @@
 <HorizontalScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="@dimen/space_16"
+    android:layout_marginBottom="@dimen/space_12"
+    android:fillViewport="true"
     android:paddingHorizontal="@dimen/space_24"
     android:clipToPadding="false"
     android:scrollbars="horizontal">
@@ -11,6 +12,7 @@
         android:id="@+id/item_formula"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
         android:fontFamily="@font/title"
         android:paddingTop="@dimen/space_4"
         android:paddingBottom="@dimen/space_8"

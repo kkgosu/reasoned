@@ -6,6 +6,9 @@ import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ImageSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -33,6 +36,7 @@ import com.kkgosu.reasoned.MainActivity
 import com.kkgosu.reasoned.R
 import com.kkgosu.reasoned.ReasonedApplication
 import com.kkgosu.reasoned.ui.adapters.TextListAdapter
+import com.kkgosu.reasoned.ui.adapters.rowLabel
 import com.kkgosu.reasoned.model.NativeTransferPackage
 import com.kkgosu.reasoned.storage.TransferPreview
 import com.kkgosu.reasoned.storage.previewTransfer
@@ -77,6 +81,12 @@ class LessonTransferFragment : ToolbarFragment(R.layout.fragment_shell) {
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         cacheName = savedInstanceState?.getString("archive")?.takeIf { it.matches(Regex("transfer-[A-Za-z0-9-]+\\.zip")) }
         zipExportName = savedInstanceState?.getString("zipExport")?.takeIf { it.matches(Regex("transfer-export-[A-Za-z0-9-]+\\.zip")) }
+        views.findViewById<Button>(R.id.transfer_choose).text = views.context.rowLabel(
+            getString(R.string.transfer_choose), getString(R.string.transfer_import_formats)
+        )
+        views.findViewById<Button>(R.id.transfer_export).text = views.context.rowLabel(
+            getString(R.string.transfer_export_title), getString(R.string.transfer_export_contents)
+        )
         views.findViewById<Button>(R.id.transfer_choose).setOnClickListener {
             try {
                 startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
@@ -198,14 +208,14 @@ class LessonTransferFragment : ToolbarFragment(R.layout.fragment_shell) {
         views.findViewById<TextView>(R.id.transfer_status).setText(R.string.transfer_conflict_notice)
         val rows = views.findViewById<LinearLayout>(R.id.transfer_conflicts)
         conflicts.forEach { lesson ->
-            rows.addView(TextView(views.context).apply { text = lesson.title })
+            rows.addView(TextView(views.context).apply {
+                setTextAppearance(R.style.TextAppearance_Harness_Section)
+                text = lesson.title
+            })
             rows.addView(RadioGroup(views.context).apply {
                 for ((incoming, label) in listOf(false to R.string.transfer_keep_local, true to R.string.transfer_use_incoming)) {
                     addView(RadioButton(views.context, null, 0, R.style.Widget_Harness_RadioRow).apply {
-                        layoutParams = RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                            val margin = resources.getDimensionPixelSize(R.dimen.space_8)
-                            setMargins(margin, margin, margin, margin)
-                        }
+                        setBackgroundResource(R.drawable.choice_row)
                         id = (activity as MainActivity).generateViewId()
                         setText(if (target != null) { if (incoming) R.string.lan_use_phone else R.string.lan_keep_computer }
                             else if (receipt != null) { if (incoming) R.string.lan_use_computer else R.string.lan_keep_phone } else label)
@@ -314,7 +324,9 @@ class LessonTransferFragment : ToolbarFragment(R.layout.fragment_shell) {
     }
 
     private fun initLan(views: View) {
-        views.findViewById<Button>(R.id.lan_scan).setOnClickListener {
+        val scan = views.findViewById<Button>(R.id.lan_scan)
+        scan.contentDescription = scan.text
+        scan.setOnClickListener {
             try {
                 val intent = IntentIntegrator.forFragment(this).setDesiredBarcodeFormats(IntentIntegrator.QR_CODE)
                     .setBeepEnabled(false).setPrompt(views.context.getString(R.string.lan_scan)).createScanIntent()
@@ -363,6 +375,20 @@ class LessonTransferFragment : ToolbarFragment(R.layout.fragment_shell) {
         val state = withContext(Dispatchers.IO) { lan.connection() to lanOperation.hasSavedKey() }
         lanConnection = state.first; lanPending = state.second
         renderLanDevice(lan.online.value)
+        page?.findViewById<View>(R.id.lan_actions)?.visibility = if (lanConnection == null) View.GONE else View.VISIBLE
+        page?.findViewById<Button>(R.id.lan_scan)?.apply {
+            setBackgroundResource(if (lanConnection == null) R.drawable.button_primary else R.drawable.button_composer)
+            val color = context.getColor(if (lanConnection == null) R.color.primary_foreground else R.color.foreground)
+            setTextColor(color)
+            // A start drawable would sit at the edge of this full-width button.
+            val icon = context.getDrawable(R.drawable.ic_qr_code)!!.mutate()
+            icon.setTint(color)
+            icon.setBounds(0, 0, icon.intrinsicWidth, icon.intrinsicHeight)
+            val alignment = if (Build.VERSION.SDK_INT >= 29) ImageSpan.ALIGN_CENTER else ImageSpan.ALIGN_BOTTOM
+            text = SpannableString("\uFFFC\u2002$contentDescription").apply {
+                setSpan(ImageSpan(icon, alignment), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
         page?.findViewById<View>(R.id.lan_pending_status)?.visibility = if (lanPending) View.VISIBLE else View.GONE
         page?.findViewById<View>(R.id.lan_forget)?.visibility = if (lanConnection == null) View.GONE else View.VISIBLE
         for (id in intArrayOf(R.id.lan_retry, R.id.lan_discard)) page?.findViewById<Button>(id)?.visibility = if (lanPending) View.VISIBLE else View.GONE

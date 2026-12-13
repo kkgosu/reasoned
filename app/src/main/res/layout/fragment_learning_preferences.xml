@@ -9,13 +9,14 @@
         android:layout_height="wrap_content"
         android:focusableInTouchMode="true"
         android:orientation="vertical"
-        android:padding="@dimen/space_24">
+        android:paddingHorizontal="@dimen/space_16"
+        android:paddingVertical="@dimen/space_24">
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/settings_preferences_note"
-            android:textAppearance="@style/TextAppearance.Harness.Meta" />
+            android:textAppearance="@style/TextAppearance.Harness.Prose" />
 
         <EditText
             android:id="@+id/runtime_instructions"

@@ -5,12 +5,47 @@ import com.kkgosu.reasoned.model.GraphNode
 import com.kkgosu.reasoned.ui.graph.GraphCamera
 import com.kkgosu.reasoned.ui.graph.GraphLayout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GraphLayoutTest {
+    @Test
+    fun selectionIncludesJointPremisesButDoesNotFollowUnrelatedChains() {
+        val graph = GraphLayout.compute(GraphData(
+            listOf("a", "b", "c", "d", "joint").map { GraphNode(it, it, "", "", 0, implication = it == "joint") },
+            listOf("a" to "joint", "b" to "joint", "joint" to "c", "c" to "d"),
+            listOf("Lesson")
+        ))
+        assertEquals(setOf("a", "b", "joint", "c"), graph.relatedIds("a"))
+        assertEquals(setOf("c", "d"), graph.relatedIds("d"))
+        assertEquals(2, graph.nodes.single { it.node.id == "c" }.degree)
+    }
+
+    @Test
+    fun occupiedGroupsAndLinksSurviveFittingSparseAndDenseGraphs() {
+        for (size in listOf(1, 7, 100, 500, 1000)) {
+            val nodes = List(size) { GraphNode("n$it", "Concept $it", "", "", it % 9) }
+            val edges = nodes.indices.flatMap { i ->
+                (maxOf(0, i - 8) until i).map { j -> nodes[i].id to nodes[j].id }
+            }
+            val graph = GraphLayout.compute(GraphData(nodes, edges, List(10) { "Group $it" }))
+            assertEquals(edges, graph.edges.map { (a, b) -> a.node.id to b.node.id })
+            assertEquals(nodes.map { it.cluster }.toSet(), graph.regions.map { it.cluster }.toSet())
+            val camera = GraphCamera.fit(graph.bounds, 840, 1400, 60f)
+            for (region in graph.regions) {
+                val members = graph.nodes.filter { it.node.cluster == region.cluster }
+                assertEquals(members.minOf { it.y }, region.nodeTop, 0f)
+                assertTrue(region.labelCenter in members.minOf { it.x }..members.maxOf { it.x })
+                assertTrue(members.all {
+                    camera.screenX(it.x, 840) in 0f..840f && camera.screenY(it.y, 1400) in 0f..1400f
+                })
+            }
+        }
+    }
+
     @Test
     fun layoutCameraInversePickingAndZoomFocus() {
         val data = GraphData(
@@ -28,6 +63,11 @@ class GraphLayoutTest {
         assertTrue(fitted.screenX(layout.bounds.right, 800) <= 760.01f)
         assertTrue(fitted.screenY(layout.bounds.bottom, 1000) <= 960.01f)
         val panned = fitted.pan(110f, -75f)
+        assertFalse(panned.isFittedTo(fitted))
+        assertTrue(panned.pan(-110f, 75f).isFittedTo(fitted))
+        val centered = fitted.zoom(1.5f, 400f, 500f, 800, 1000, fitted.scale / 2, fitted.scale * 12)
+        assertFalse(centered.isFittedTo(fitted))
+        assertTrue(centered.zoom(1 / 1.5f, 400f, 500f, 800, 1000, fitted.scale / 2, fitted.scale * 12).isFittedTo(fitted))
         layout.nodes.forEach { point ->
             val x = panned.screenX(point.x, 800)
             val y = panned.screenY(point.y, 1000)

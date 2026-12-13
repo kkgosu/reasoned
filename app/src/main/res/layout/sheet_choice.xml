@@ -3,6 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
+    android:paddingTop="@dimen/space_8"
     android:background="@drawable/bottom_sheet_background">
 
     <Toolbar
@@ -14,12 +15,40 @@
         android:contentInsetEnd="@dimen/space_24"
         android:titleTextAppearance="@style/TextAppearance.Harness.Toolbar" />
 
+    <EditText
+        android:id="@+id/choice_search"
+        style="@style/Widget.Harness.Input"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/space_16"
+        android:layout_marginBottom="@dimen/space_8"
+        android:drawableStart="@drawable/ic_search"
+        android:drawablePadding="@dimen/space_8"
+        android:hint="@string/choice_search"
+        android:imeOptions="actionDone|flagNoExtractUi"
+        android:importantForAutofill="no"
+        android:inputType="textFilter"
+        android:saveEnabled="false"
+        android:singleLine="true"
+        android:visibility="gone" />
+
     <me.grishka.appkit.views.UsableRecyclerView
         android:id="@+id/choice_list"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
         android:nestedScrollingEnabled="true" />
+
+    <TextView
+        android:id="@+id/choice_empty"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:accessibilityLiveRegion="polite"
+        android:text="@string/choice_empty"
+        android:textAppearance="@style/TextAppearance.Harness.Meta"
+        android:visibility="gone" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -38,7 +67,7 @@
 
         <Button
             android:id="@android:id/button1"
-            style="@style/Widget.Harness.DialogButton"
+            style="@style/Widget.Harness.Button"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"

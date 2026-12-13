@@ -1,5 +1,6 @@
 package com.kkgosu.reasoned.fragments
 
+import android.animation.ValueAnimator
 import android.app.AlertDialog
 import android.content.Intent
 import com.kkgosu.reasoned.model.LessonFile
@@ -11,7 +12,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.CheckBox
+import android.widget.Switch
 import android.widget.EditText
 import android.widget.RadioGroup
 import android.widget.TextView
@@ -23,6 +24,7 @@ import com.kkgosu.reasoned.api.ProviderFailure
 import com.kkgosu.reasoned.api.WireProvider
 import com.kkgosu.reasoned.storage.knowledge
 import com.kkgosu.reasoned.ui.adapters.TextListAdapter
+import com.kkgosu.reasoned.ui.adapters.rowLabel
 import com.kkgosu.reasoned.ui.text.runtimeError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -42,7 +44,7 @@ class NewSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
     private val preferences get() = app.getSharedPreferences("provider", 0)
     private var connection = Connections.key("openai")
     private var model = ""
-    private var connectionReady = false
+    private var connectionReady: Boolean? = null
     private val targets = linkedSetOf<String>()
     private var dialog: AlertDialog? = null
     private var filePicker: LessonFilePicker? = null
@@ -65,15 +67,17 @@ class NewSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
         savedInstanceState?.getString("files")?.let { files = LessonFile.parse(JSONArray(it)) }
         val views = inflater.inflate(R.layout.fragment_new_session, container, false)
         pageView = views
+        if (savedInstanceState == null && ValueAnimator.areAnimatorsEnabled()) {
+            views.alpha = 0f
+            views.translationY = resources.getDimension(R.dimen.space_8)
+            views.animate().alpha(1f).translationY(0f)
+                .setDuration(resources.getInteger(R.integer.motion_short_ms).toLong()).start()
+        }
         val goal = views.findViewById<EditText>(R.id.runtime_goal)
         val start = views.findViewById<Button>(R.id.runtime_start)
         val status = views.findViewById<TextView>(R.id.session_create_status)
         bindFiles(views)
-        val destination = app.providerLabel(app.savedConnection())
-        views.findViewById<TextView>(R.id.session_local_notice)
-            .text = views.context.getString(R.string.new_session_local, destination)
-        views.findViewById<TextView>(R.id.session_research_notice)
-            .text = views.context.getString(R.string.new_session_research_notice, destination)
+        goal.onEdit { updateStart(views) }
         targets.clear()
         targets.addAll(
             savedInstanceState?.getStringArrayList("targets") ?: arguments?.getString("target")
@@ -135,12 +139,17 @@ class NewSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
                     .setOnDismissListener { dialog = null }.show()
             }
         }
-        views.findViewById<Button>(R.id.session_settings)
-            .setOnClickListener { Nav.go(activity, ProviderSettingsFragment::class.java, null) }
+        fun setup() = Nav.go(activity, ProviderSettingsFragment::class.java, null)
+        views.findViewById<Button>(R.id.session_settings).setOnClickListener { setup() }
         start.setOnClickListener {
-            if (!connectionReady || filePicker?.busy == true || creation?.isActive == true) return@setOnClickListener
+            if (filePicker?.busy == true || creation?.isActive == true) return@setOnClickListener
+            if (connectionReady != true) {
+                if (connectionReady == false) setup()
+                return@setOnClickListener
+            }
             val text = goal.text.toString().trim()
             if (text.isBlank()) {
+                goal.requestFocus()
                 goal.error = goal.context.getString(R.string.runtime_goal_invalid); return@setOnClickListener
             }
             start.isEnabled = false
@@ -153,7 +162,7 @@ class NewSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
                         connection,
                         practice = mode.checkedRadioButtonId == R.id.session_practice,
                         targets = if (mode.checkedRadioButtonId == R.id.session_practice) targets.toList() else emptyList(),
-                        researchAllowed = views.findViewById<CheckBox>(R.id.session_research).isChecked,
+                        researchAllowed = views.findViewById<Switch>(R.id.session_research).isChecked,
                         mechanic = if (mechanic.checkedRadioButtonId == R.id.mechanic_recall) "recall" else "choice",
                         files = files, id = fileOwner
                     )
@@ -174,11 +183,20 @@ class NewSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
                         status.context.runtimeError((error as? ProviderFailure)?.reason ?: "storage")
                 } finally {
                     filePicker?.render(creation?.isActive != true)
-                    start.isEnabled = connectionReady && filePicker?.busy != true && creation?.isActive != true
+                    updateStart(views)
                 }
             }
         }
         return views
+    }
+
+    private fun updateStart(views: View) {
+        views.findViewById<Button>(R.id.runtime_start).isEnabled =
+            filePicker?.busy != true && creation?.isActive != true && when (connectionReady) {
+                true -> views.findViewById<EditText>(R.id.runtime_goal).text.isNotBlank()
+                false -> true
+                null -> false
+            }
     }
 
     override fun onShown() {
@@ -186,7 +204,12 @@ class NewSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
         toolbar.navigationContentDescription = toolbar.context.getString(R.string.navigation_open)
         val views = pageView ?: return
         val start = views.findViewById<Button>(R.id.runtime_start)
-        connectionReady = false; start.isEnabled = false
+        connectionReady = null
+        start.isEnabled = false
+        val settings = views.findViewById<Button>(R.id.session_settings)
+        val notice = views.findViewById<TextView>(R.id.session_local_notice)
+        settings.visibility = View.GONE
+        notice.text = ""
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         scope?.launch {
             try {
@@ -196,26 +219,37 @@ class NewSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
                 }
                 filePicker?.render(true)
                 filePicker?.onShown()
-                val usePlan = Connections.isPlan(app.savedConnection())
-                if (usePlan) app.chatGpt.reload()
+                if (Connections.isPlan(app.savedConnection())) app.chatGpt.reload()
                 connection = app.savedConnection()
                 model = app.savedModel(connection)
+                val usePlan = Connections.isPlan(connection)
                 val account = app.chatGpt.state.value.accounts.find { it.id == connection }
-                connectionReady =
-                    WireProvider.MODEL_ID.matches(model) && !model.startsWith("sk-") &&
-                            (!usePlan || account?.let { it.connected && it.plan } == true)
-                views.findViewById<TextView>(R.id.session_connection).text = if (connectionReady) views.context.getString(
-                    R.string.new_session_connection,
-                    if (usePlan) account!!.label else app.providerLabel(connection), model
-                ) else views.context.getString(R.string.new_session_configure)
-                val destination =
-                    if (usePlan) account?.label ?: views.context.getString(R.string.chatgpt_use_plan)
-                    else app.providerLabel(connection)
-                views.findViewById<TextView>(R.id.session_local_notice)
-                    .text = views.context.getString(R.string.new_session_local, destination)
-                views.findViewById<TextView>(R.id.session_research_notice)
-                    .text = views.context.getString(R.string.new_session_research_notice, destination)
-                start.isEnabled = connectionReady && filePicker?.busy != true && creation?.isActive != true
+                val configured = if (usePlan) {
+                    account != null && account.connected && account.plan
+                } else withContext(Dispatchers.IO) {
+                    val provider = try {
+                        app.providerConfig(connection)
+                    } catch (_: ProviderFailure) {
+                        null // The selected custom endpoint may not have been saved yet.
+                    }
+                    provider != null && ((provider.id == Connections.CUSTOM && provider.keyless) ||
+                        app.credentialStore(provider.credentialId).hasSavedKey())
+                }
+                val ready = configured && WireProvider.MODEL_ID.matches(model) && !model.startsWith("sk-")
+                connectionReady = ready
+                start.setText(if (ready) R.string.runtime_create else R.string.new_session_change)
+                if (ready) {
+                    val destination = app.providerLabel(connection)
+                    settings.text = views.context.rowLabel(
+                        if (usePlan) getString(R.string.new_session_account, destination, account!!.label) else destination,
+                        model
+                    )
+                    settings.visibility = View.VISIBLE
+                    notice.text = getString(if (usePlan) R.string.new_session_plan else R.string.new_session_local, destination)
+                } else {
+                    notice.setText(if (configured) R.string.new_session_model_required else R.string.new_session_configure)
+                }
+                updateStart(views)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -231,7 +265,7 @@ class NewSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
             { scope }, { files }, { if (creation?.isActive == true) false else { files = it; true } }, {
                 removeBackCallback(attachmentBack)
                 if (filePicker?.menuOpen == true) addBackCallback(attachmentBack)
-                views.findViewById<Button>(R.id.runtime_start).isEnabled = connectionReady && filePicker?.busy != true && creation?.isActive != true
+                updateStart(views)
             }).also { it.render(creation?.isActive != true) }
     }
 
@@ -249,7 +283,7 @@ class NewSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
     }
 
     override fun onHidden() {
-        connectionReady = false
+        connectionReady = null
         pageView?.findViewById<Button>(R.id.runtime_start)?.isEnabled = false
         filePicker?.closeMenu()
         dialog?.dismiss(); dialog = null
@@ -257,7 +291,7 @@ class NewSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
     }
 
     override fun onDestroyView() {
-        connectionReady = false
+        connectionReady = null
         filePicker?.closeMenu()
         removeBackCallback(attachmentBack)
         dialog?.dismiss(); dialog = null

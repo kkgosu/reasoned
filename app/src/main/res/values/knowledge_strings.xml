@@ -10,7 +10,9 @@
     <string name="plan_visited">Visited</string>
     <string name="plan_upcoming">Upcoming</string>
     <string name="plan_requires">Prerequisites: %1$s</string>
-    <string name="plan_foundation">No prerequisites in this plan</string>
+    <string name="plan_progress">%1$d of %2$d steps visited</string>
+    <string name="plan_graph">View dependency graph</string>
+    <string name="plan_dependencies">Step %1$d: %2$s</string>
     <string name="knowledge_update">Update knowledge graph</string>
     <string name="knowledge_stop">Stop graph update</string>
     <string name="knowledge_no_pending">No new teaching passages. Questions, answers and plans are not added to the graph.</string>
@@ -20,9 +22,9 @@
     <string name="knowledge_complete">Graph updated: %1$d new propositions, %2$d new arguments</string>
     <string name="knowledge_interrupted">Graph update stopped. Saved batches remain; pending messages can be processed later.</string>
     <string name="knowledge_error">Graph update stopped (%1$s). Teaching is unaffected; unprocessed messages remain pending.</string>
-    <string name="knowledge_empty">No propositions yet. Teaching passages are processed automatically after about 4,096 new tokens, or via Update knowledge graph in the session menu. Questions, answers and plans are excluded.</string>
+    <string name="knowledge_empty">Your map starts with a lesson. Use Update knowledge graph in the session menu, or wait for automatic updates after about 4,096 new teaching tokens. Questions, answers and plans are excluded.</string>
     <string name="knowledge_sample">Sample graph</string>
     <string name="knowledge_real">My knowledge graph</string>
-    <string name="knowledge_tokens">Graph usage (separate): %1$d input · %2$d output tokens</string>
-    <string name="knowledge_pending">Graph pending: %1$d passages · ~%2$d tokens</string>
+    <string name="knowledge_tokens">Graph usage (separate): %1$d input, %2$d output tokens</string>
+    <string name="knowledge_pending">Graph pending: %1$d passages, ~%2$d tokens</string>
 </resources>

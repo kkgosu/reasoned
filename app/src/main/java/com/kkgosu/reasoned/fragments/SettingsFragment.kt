@@ -4,9 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.TextAppearanceSpan
 import android.util.AtomicFile
 import android.view.LayoutInflater
 import android.view.View
@@ -19,6 +16,7 @@ import androidx.core.content.pm.PackageInfoCompat
 import com.kkgosu.reasoned.BuildConfig
 import com.kkgosu.reasoned.R
 import com.kkgosu.reasoned.api.AppUpdates
+import com.kkgosu.reasoned.ui.adapters.rowLabel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -98,6 +96,7 @@ class SettingsFragment : ToolbarFragment(R.layout.fragment_shell) {
                     val activeScope = scope ?: return@setOnClickListener
                     val status = views.findViewById<TextView>(R.id.about_update_status)
                     button.isEnabled = false
+                    status.visibility = View.VISIBLE
                     status.setText(R.string.about_update_checking)
                     activeScope.launch {
                         try {
@@ -185,16 +184,8 @@ class SettingsFragment : ToolbarFragment(R.layout.fragment_shell) {
                         R.string.settings_about_summary
                     ),
                 )) {
-                    val label = SpannableStringBuilder(views.context.getString(title)).append("\n")
-                    val start = label.length
-                    label.append(views.context.getString(subtitle))
-                    label.setSpan(
-                        TextAppearanceSpan(views.context, R.style.TextAppearance_Harness_Meta),
-                        start,
-                        label.length,
-                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                    )
-                    views.findViewById<Button>(id).text = label
+                    views.findViewById<Button>(id).text =
+                        views.context.rowLabel(getString(title), getString(subtitle))
                 }
                 views.findViewById<Button>(R.id.settings_providers).setOnClickListener {
                     Nav.go(

@@ -1,0 +1,5 @@
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true" android:color="@color/foreground" />
+    <item android:state_focused="true" android:color="@color/foreground" />
+    <item android:color="@color/muted_foreground" />
+</selector>

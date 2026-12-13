@@ -6,6 +6,7 @@
     android:background="@color/background">
     <TextView
         android:id="@+id/attachment_status"
+        android:gravity="center"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:padding="@dimen/space_16"
@@ -22,6 +23,7 @@
             android:layout_height="match_parent">
             <TextView
                 android:id="@+id/attachment_text"
+                android:lineSpacingMultiplier="@dimen/reading_leading"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:padding="@dimen/space_24"

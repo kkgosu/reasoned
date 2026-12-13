@@ -6,5 +6,5 @@
     <string name="diagram_svg">SVG figure</string>
     <string name="diagram_loading">Rendering…</string>
     <string name="diagram_failed">This diagram could not be rendered safely.</string>
-    <string name="diagram_reviewed">FIGURE · MODEL-REVIEWED</string>
+    <string name="diagram_reviewed">Model-reviewed figure</string>
 </resources>

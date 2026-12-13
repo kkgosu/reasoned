@@ -60,7 +60,7 @@ class MarkdownContentView @JvmOverloads constructor(context: Context, attrs: Att
         fun append(view: View) {
             addView(view, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
                 if (childCount > 1 || original.visibility == VISIBLE) {
-                    topMargin = resources.getDimensionPixelSize(R.dimen.space_8)
+                    topMargin = resources.getDimensionPixelSize(R.dimen.space_12)
                 }
             })
         }
@@ -116,7 +116,7 @@ class MarkdownContentView @JvmOverloads constructor(context: Context, attrs: Att
             dividerDrawable = divider()
             showDividers = SHOW_DIVIDER_MIDDLE
         }
-        rows(table).forEachIndexed { index, row ->
+        rows(table).forEach { row ->
             val nativeRow = TableRow(context).apply {
                 isBaselineAligned = false
                 dividerDrawable = divider()
@@ -126,7 +126,7 @@ class MarkdownContentView @JvmOverloads constructor(context: Context, attrs: Att
                 val text = textView(original).apply {
                     maxWidth = resources.getDimensionPixelSize(R.dimen.table_column_max_width)
                     setPadding(padding, padding, padding, padding)
-                    setBackgroundColor(context.getColor(if (cell.isHeader || index % 2 == 0) R.color.surface else R.color.background))
+                    setBackgroundColor(context.getColor(if (cell.isHeader) R.color.accent_surface else R.color.background))
                     if (cell.isHeader) setTypeface(typeface, Typeface.BOLD)
                     if (Build.VERSION.SDK_INT >= 28) isAccessibilityHeading = cell.isHeader
                     gravity = Gravity.TOP or when (cell.alignment) {

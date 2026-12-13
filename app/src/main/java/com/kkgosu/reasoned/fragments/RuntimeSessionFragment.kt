@@ -50,8 +50,8 @@ import com.kkgosu.reasoned.storage.extractionUsage
 import com.kkgosu.reasoned.storage.uncovered
 import com.kkgosu.reasoned.ui.ChoiceBottomSheet
 import com.kkgosu.reasoned.ui.adapters.LessonAdapter
+import com.kkgosu.reasoned.ui.adapters.rowLabel
 import com.kkgosu.reasoned.ui.adapters.TextListAdapter
-import com.kkgosu.reasoned.ui.adapters.confidenceColor
 import com.kkgosu.reasoned.ui.text.lessonMarkdown
 import com.kkgosu.reasoned.ui.text.runtimeError
 import com.kkgosu.reasoned.ui.text.setToolMarkdown
@@ -68,10 +68,12 @@ import me.grishka.appkit.fragments.ToolbarFragment
 
 class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
     private class SessionViews(val root: View) {
+        val shortWindow = root.resources.configuration.screenHeightDp < 480
         val lessonList: RecyclerView = root.findViewById(R.id.lesson_list)
         val lessonStatus: TextView = root.findViewById(R.id.lesson_status)
         val knowledgeStatus: TextView = root.findViewById(R.id.knowledge_status)
         val questionPanel: View = root.findViewById(R.id.question_panel)
+        val dockShell: View = root.findViewById(R.id.dock_shell)
         val questionScroll: ScrollView = root.findViewById(R.id.question_scroll)
         val questionHeading: TextView = root.findViewById(R.id.question_heading)
         val questionText: TextView = root.findViewById(R.id.question_text)
@@ -80,6 +82,8 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
         val readingThinking: EditText = root.findViewById(R.id.question_reading_thinking)
         val dontKnow: CheckBox = root.findViewById(R.id.question_dont_know)
         val questionConfidence: SeekBar = root.findViewById(R.id.question_confidence)
+        val confidenceEndpoints: View = root.findViewById(R.id.confidence_endpoints)
+        val sessionTools: View = root.findViewById(R.id.session_tools)
         val confidenceLabel: TextView = root.findViewById(R.id.confidence_label)
         val lessonComposer: EditText = root.findViewById(R.id.lesson_composer)
         val composerAction: Button = root.findViewById(R.id.composer_action)
@@ -296,6 +300,12 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
         val readingThinking = views.readingThinking
         val dontKnow = views.dontKnow
         val composer = views.lessonComposer
+        // Keep the question scrollable even with multiline drafts on short landscape windows.
+        if (views.shortWindow) {
+            thinking.maxLines = 1
+            readingThinking.maxLines = 1
+            composer.maxLines = 1
+        }
         val confidence = views.questionConfidence
         list.layoutManager = LinearLayoutManager(inflater.context)
         list.itemAnimator = null
@@ -475,7 +485,10 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
             }
             visible.launch {
                 runtime.failure.collect {
-                    if (it.isNotBlank()) views.lessonStatus.text = views.lessonStatus.context.runtimeError(it)
+                    if (it.isNotBlank()) views.lessonStatus.apply {
+                        visibility = View.VISIBLE
+                        text = context.runtimeError(it)
+                    }
                 }
             }
             if (!sample) visible.launch {
@@ -555,12 +568,13 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
         try {
             val follow = !lessonList.canScrollVertically(1)
             val requested = arguments?.getLong("message", -1) ?: -1
-            val target = state.displayItems.indexOfFirst { it.id == requested }
+            val items = state.displayItems
+            val target = if (requested == -1L) -1 else items.indexOfFirst { it.id == requested }
             val learner = state.items.lastOrNull { it.role == Role.LEARNER }
             // A newly committed reply follows the tail even when the learner was reading history.
             val sent = learner != null && adapter.itemCount > 0 &&
                 (0 until adapter.itemCount).none { adapter.getItemId(it) == learner.id }
-            val changed = adapter.submit(state.displayItems, state.status == "running")
+            val changed = adapter.submit(items, state.status == "running")
             if (target >= 0) {
                 followingTail = false
                 arguments?.remove("message")
@@ -586,11 +600,13 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
                     R.string.runtime_ready
                 )
             }
-                val queued = org.json.JSONArray(state.nativeSteers).length()
+            val queued = org.json.JSONArray(state.nativeSteers).length()
+            val redundant = state.status == "question" || (state.status == "idle" && state.phase != "practice")
+            lessonStatus.visibility = if (redundant && queued == 0) View.GONE else View.VISIBLE
             if (queued > 0) lessonStatus.append("\n" + context.getString(R.string.native_steer_pending, queued))
             val question = state.question?.takeIf { state.status == "question" }
             val expanded = question != null && state.expanded
-            if (isLaidOut && ValueAnimator.areAnimatorsEnabled() && (questionPanel.visibility == View.VISIBLE) != expanded) {
+            if (isLaidOut && ValueAnimator.areAnimatorsEnabled() && views.dockShell.isActivated != expanded) {
                 TransitionManager.beginDelayedTransition(this as ViewGroup, TransitionSet().apply {
                     duration = resources.getInteger(R.integer.motion_short_ms).toLong()
                     addTransition(ChangeBounds())
@@ -598,13 +614,15 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
                 })
             }
             questionPanel.visibility = if (expanded) View.VISIBLE else View.GONE
+            views.dockShell.isActivated = expanded
             updateScrollButton(views)
             revealQuestion.visibility =
                 if (question != null && !expanded) View.VISIBLE else View.GONE
             // Keep the transcript visible during probing and IME resize, and keep the answer field in the dock.
             questionThinking.visibility =
-                if (question != null && (!question.isCheck || expanded)) View.VISIBLE else View.GONE
-            readingThinking.visibility = if (question?.isCheck == true) View.VISIBLE else View.GONE
+                if (expanded || (question != null && !question.isCheck && !views.shortWindow)) View.VISIBLE else View.GONE
+            readingThinking.visibility =
+                if (question?.isCheck == true && (!expanded || !views.shortWindow)) View.VISIBLE else View.GONE
             readingThinking.restore(state.readingThinking)
             dontKnow.visibility =
                 if (question != null && question.type != "ask") View.VISIBLE else View.GONE
@@ -621,9 +639,10 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
                 if (questionOptions.tag != question.callId) views.questionScroll.scrollTo(0, 0)
                 views.questionHeading.setText(
                     when (question.type) {
+                        "ask" -> R.string.runtime_question
                         "predict" -> R.string.runtime_prediction
                         "check" -> R.string.runtime_check_reveal
-                        else -> R.string.runtime_question
+                        else -> R.string.your_answer
                     }
                 )
                 questionText.markdown(
@@ -639,7 +658,7 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
                     questionOptions.tag = question.callId
                     question.choices.forEachIndexed { index, label ->
                         val option: CompoundButton = if (question.multiSelect)
-                            CheckBox(context, null, 0, R.style.Widget_Harness_MultiChoice)
+                            CheckBox(context, null, 0, R.style.Widget_Harness_Choice)
                         else object : RadioButton(context, null, 0, R.style.Widget_Harness_Choice) {
                             override fun toggle() {
                                 // A clarification can be deselected to enter a written Other response.
@@ -649,13 +668,6 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
                         }
                         // Share AppKit's ID allocator: platform-generated IDs can collide with stack containers.
                         option.id = (activity as MainActivity).generateViewId()
-                        option.layoutParams = LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                        ).apply {
-                            val margin = resources.getDimensionPixelSize(R.dimen.space_8)
-                            setMargins(margin, margin, margin, margin)
-                        }
                         option.markdown(
                             listOf(
                                 label,
@@ -677,7 +689,11 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
                                     ?.let { saveDraft(views, it) }
                             }
                         }
-                        questionOptions.addView(option)
+                        questionOptions.addView(option, LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                        ).apply {
+                            if (index > 0) topMargin = resources.getDimensionPixelSize(R.dimen.space_8)
+                        })
                     }
                 }
                 (0 until questionOptions.childCount).forEach { index ->
@@ -688,14 +704,11 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
                 val showConfidence = question.hasConfidence && !state.dontKnow
                 questionConfidence.visibility = if (showConfidence) View.VISIBLE else View.GONE
                 confidenceLabel.visibility = if (showConfidence) View.VISIBLE else View.GONE
+                views.confidenceEndpoints.visibility = questionConfidence.visibility
                 questionConfidence.progress = if (state.nativeRecord == null) state.confidence / 20
                 else NativeQuestion.CONFIDENCE_STOPS.indices.minBy {
                     kotlin.math.abs(NativeQuestion.CONFIDENCE_STOPS[it] - state.confidence)
                 }
-                val confidenceTint =
-                    android.content.res.ColorStateList.valueOf(context.confidenceColor(state.confidence))
-                questionConfidence.progressTintList = confidenceTint
-                questionConfidence.thumbTintList = confidenceTint
                 confidenceLabel.text = context.getString(R.string.confidence_label, state.confidence)
                 questionConfidence.stateDescriptionCompat(
                     context.getString(
@@ -724,37 +737,43 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
                 "question" -> R.string.submit_answer
                 else -> if (state.draft.isNotBlank()) R.string.runtime_send else if (state.phase == "practice" && state.activeProblem == null && !state.practiceReady) R.string.practice_next else if (state.nativeRecord != null) R.string.transfer_continue else R.string.runtime_start
             }
-            val icon = when {
-                state.status == "running" -> R.drawable.ic_stop
-                state.status == "question" || (state.status in setOf(
-                    "idle",
-                    "route",
-                    "plan"
-                ) && state.draft.isNotBlank()) -> R.drawable.ic_send
-
-                else -> 0
-            }
-            composerAction.setBackgroundResource(if (icon == 0) R.drawable.button_primary else R.drawable.button_icon_primary)
-            composerAction.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
-            // A start drawable stays padding-aligned even when the Button text is empty.
-            val buttonSize = resources.getDimensionPixelSize(R.dimen.touch_target)
-            val drawable = composerAction.compoundDrawablesRelative[0]
-            val horizontal = if (drawable == null) resources.getDimensionPixelSize(R.dimen.space_16)
-                else (buttonSize - drawable.intrinsicWidth) / 2
-            val vertical = if (drawable == null) resources.getDimensionPixelSize(R.dimen.space_8)
-                else (buttonSize - drawable.intrinsicHeight) / 2
-            composerAction.setPaddingRelative(horizontal, vertical, horizontal, vertical)
-            val actionSize = if (icon == 0) ViewGroup.LayoutParams.WRAP_CONTENT
-                else resources.getDimensionPixelSize(R.dimen.touch_target)
-            composerAction.layoutParams.let { params ->
-                if (params.width != actionSize || params.height != actionSize) {
-                    params.width = actionSize; params.height = actionSize
-                    composerAction.layoutParams = params
+            if (composerAction.tag != action) {
+                val icon = when (action) {
+                    R.string.stop_stream -> R.drawable.ic_stop
+                    R.string.runtime_send -> R.drawable.ic_send
+                    else -> 0
                 }
+                val submit = action == R.string.submit_answer
+                views.sessionTools.visibility = if (sample && submit) View.GONE else View.VISIBLE
+                composerAction.setBackgroundResource(when {
+                    submit -> R.drawable.button_primary
+                    icon != 0 -> R.drawable.button_icon_primary
+                    else -> R.drawable.button_composer_primary
+                })
+                composerAction.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
+                val size = resources.getDimensionPixelSize(R.dimen.touch_target)
+                val drawable = composerAction.compoundDrawablesRelative[0]
+                val horizontal = if (drawable == null) resources.getDimensionPixelSize(R.dimen.space_8)
+                    else (size - drawable.intrinsicWidth) / 2
+                val vertical = if (drawable == null) resources.getDimensionPixelSize(
+                    if (submit) R.dimen.space_8 else R.dimen.space_12
+                ) else (size - drawable.intrinsicHeight) / 2
+                composerAction.setPaddingRelative(horizontal, vertical, horizontal, vertical)
+                val params = composerAction.layoutParams as LinearLayout.LayoutParams
+                params.width = when {
+                    submit && sample -> ViewGroup.LayoutParams.MATCH_PARENT
+                    icon != 0 -> size
+                    else -> ViewGroup.LayoutParams.WRAP_CONTENT
+                }
+                params.height = if (icon == 0) ViewGroup.LayoutParams.WRAP_CONTENT else size
+                params.marginStart = if (submit && sample) 0 else resources.getDimensionPixelSize(R.dimen.space_4)
+                composerAction.layoutParams = params
+                composerAction.text = if (icon == 0) context.getString(action) else ""
+                composerAction.contentDescription = context.getString(action)
+                composerAction.tag = action
             }
-            composerAction.text = if (icon == 0) context.getString(action) else ""
-            composerAction.contentDescription = context.getString(action)
-            composerAction.isEnabled = filePicker?.busy != true && (!sampleLimit || state.status == "running") &&
+            val awaitingReveal = state.nativeRecord != null && question?.isCheck == true && !expanded
+            composerAction.isEnabled = !awaitingReveal && filePicker?.busy != true && (!sampleLimit || state.status == "running") &&
                 !(state.nativeRecord != null && state.status == "interrupted" && state.draft.isBlank() &&
                         !state.nativeRecord.state().continuation && state.nativeRecord.state().retryDrops.isEmpty()) &&
                 state.status != "complete" && !(state.phase == "practice" && state.activeProblem != null && state.status == "idle" && state.draft.isBlank()) && (question == null || question.canAnswer(
@@ -765,6 +784,7 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
             val editable = state.status != "running" && state.status != "complete"
             filePicker?.render(editable)
             views.sessionModel.apply {
+                visibility = if (sample) View.GONE else View.VISIBLE
                 text =
                     if (loadingModels) context.getString(R.string.runtime_models_loading) else app.modelCatalog.model(state.connection, state.model)?.name
                         ?: state.model.ifBlank { context.getString(R.string.runtime_model) }
@@ -772,6 +792,7 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
                 isEnabled = !sample && editable && !loadingModels
             }
             views.sessionThinking.apply {
+                visibility = if (sample) View.GONE else View.VISIBLE
                 text = effortLabel(state.effort)
                 contentDescription = context.getString(R.string.runtime_thinking_selected, text)
                 isEnabled = !sample && editable
@@ -801,7 +822,7 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
                 ) + models).distinctBy { it.first }
                 if (runtime.state.value?.id != sessionId) return@launch
                 dialog = ChoiceBottomSheet(
-                    content.context, R.string.runtime_model, choices.map { it.second },
+                    content.context, R.string.runtime_model, choices.map { content.context.rowLabel(it.second, it.first) },
                     choices.indexOfFirst { it.first == state.model },
                     onConfirm = { index ->
                         val id = choices[index].first
@@ -926,7 +947,8 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
 
     private fun updateScrollButton(views: SessionViews) {
         val button = views.scrollButton
-        val show = views.lessonList.canScrollVertically(1) && views.questionPanel.visibility != View.VISIBLE
+        // Fade temporarily overrides the panel's visibility during fast expand/collapse.
+        val show = views.lessonList.canScrollVertically(1) && !views.dockShell.isActivated
         // Enabled tracks the target, so scroll/layout callbacks don't restart an in-flight fade.
         if (show == button.isEnabled) return
         button.isEnabled = show
@@ -992,6 +1014,7 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
 
     private fun View.stateDescriptionCompat(value: String) {
         if (Build.VERSION.SDK_INT >= 30) stateDescription = value
+        else contentDescription = context.getString(R.string.runtime_confidence_steps) + ": " + value
     }
 
     private fun dismissKeyboard() {
@@ -1005,14 +1028,12 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
     private fun EditText.restore(value: String) {
         if (text.toString() != value) setText(value)
     }
+}
 
-    private fun EditText.onEdit(action: () -> Unit) {
-        addTextChangedListener(object : TextWatcher {
-            override fun afterTextChanged(s: Editable?) = action()
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) =
-                Unit
-
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-        })
-    }
+internal fun EditText.onEdit(action: () -> Unit) {
+    addTextChangedListener(object : TextWatcher {
+        override fun afterTextChanged(s: Editable?) = action()
+        override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+        override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+    })
 }

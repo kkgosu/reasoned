@@ -28,6 +28,7 @@ import io.noties.markwon.core.MarkwonTheme
 import io.noties.markwon.core.spans.CodeBlockSpan
 import io.noties.markwon.core.spans.CodeSpan
 import io.noties.markwon.ext.latex.JLatexAsyncDrawableSpan
+import io.noties.markwon.ext.latex.JLatexMathBlock
 import io.noties.markwon.ext.latex.JLatexMathNode
 import io.noties.markwon.ext.latex.JLatexMathPlugin
 import io.noties.markwon.ext.tables.TablePlugin
@@ -67,6 +68,22 @@ internal fun lessonMarkdown(context: Context): Markwon = Markwon.builder(context
         .build()))
     .usePlugin(DiagramPlugin(context))
     .usePlugin(object : AbstractMarkwonPlugin() {
+        override fun configureTheme(builder: MarkwonTheme.Builder) {
+            val resources = context.resources
+            val mono = resources.getFont(R.font.ui)
+            val codeSize = resources.getDimensionPixelSize(R.dimen.text_14)
+            builder.headingTypeface(resources.getFont(R.font.title))
+                .headingTextSizeMultipliers(floatArrayOf(1.75f, 1.5f, 1.25f, 1.125f, 1f, 1f))
+                .headingBreakHeight(0)
+                .blockMargin(resources.getDimensionPixelSize(R.dimen.space_16))
+                .blockQuoteColor(context.getColor(R.color.outline))
+                .codeTypeface(mono).codeBlockTypeface(mono)
+                .codeTextSize(codeSize).codeBlockTextSize(codeSize)
+                .codeBackgroundColor(context.getColor(R.color.accent_surface))
+                .codeBlockBackgroundColor(context.getColor(R.color.surface))
+                .codeBlockMargin(resources.getDimensionPixelSize(R.dimen.space_12))
+        }
+
         override fun beforeRender(node: Node) {
             node.accept(object : AbstractVisitor() {
                 override fun visit(blockQuote: BlockQuote) {
@@ -97,7 +114,8 @@ internal fun lessonMarkdown(context: Context): Markwon = Markwon.builder(context
         override fun configureVisitor(builder: MarkwonVisitor.Builder) {
             builder.blockHandler(object : BlockHandlerDef() {
                 override fun blockEnd(visitor: MarkwonVisitor, node: Node) {
-                    if (node is Heading) {
+                    // A paragraph break adds a full empty line on top of TeX's own line metrics.
+                    if (node is Heading || node is JLatexMathBlock || node.next is JLatexMathBlock) {
                         if (visitor.hasNext(node)) visitor.ensureNewLine()
                     } else super.blockEnd(visitor, node)
                 }

@@ -540,7 +540,11 @@ internal class SessionRuntime(
             mutable.value = restored
             if (restored.question != null) return@command
             val record = restored.nativeRecord!!
-            if (NativeTeaching.awaitingPlanReply(record) && !continueLesson) return@command
+            if (NativeTeaching.awaitingPlanReply(record)) {
+                // A plan result is not a learner reply. Only an explicit Continue can supply one.
+                if (continueLesson && restored.status == "idle") sendNative(restored.copy(draft = "Continue"))
+                return@command
+            }
             val native = record.state()
             if (native.retryDrops.isNotEmpty()) turnNative(retry = true)
             else if (native.continuation || NativeTeaching.handoffPending(record) ||

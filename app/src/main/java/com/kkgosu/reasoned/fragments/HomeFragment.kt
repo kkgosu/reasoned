@@ -2,6 +2,8 @@ package com.kkgosu.reasoned.fragments
 
 import android.animation.ValueAnimator
 import android.os.Bundle
+import android.transition.Fade
+import android.transition.TransitionManager
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
@@ -51,6 +53,8 @@ class HomeFragment : ToolbarFragment(R.layout.fragment_shell) {
 
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.home, menu)
+        menu.findItem(R.id.graph_fit).isVisible =
+            pageView?.findViewById<KnowledgeGraphView>(R.id.knowledge_graph)?.canFit == true
         if (BuildConfig.DEBUG) {
             inflater.inflate(R.menu.home_debug, menu)
             menu.findItem(R.id.graph_sample)
@@ -94,16 +98,34 @@ class HomeFragment : ToolbarFragment(R.layout.fragment_shell) {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        setTitle(R.string.app_name)
+        setTitle(if (sample) R.string.knowledge_sample else R.string.app_name)
         val views = inflater.inflate(R.layout.fragment_home, container, false)
         pageView = views
+        views.findViewById<Button>(R.id.home_new_session).apply {
+            visibility = if (sample) View.GONE else View.VISIBLE
+            setOnClickListener { Nav.go(activity, NewSessionFragment::class.java, null) }
+        }
         views.findViewById<Button>(R.id.graph_search_open).setOnClickListener {
             Nav.go(
                 activity,
                 GraphSearchFragment::class.java,
                 Bundle().apply { putBoolean("sample", sample) })
         }
-        views.findViewById<KnowledgeGraphView>(R.id.knowledge_graph).onSelection = ::renderSelection
+        val graph = views.findViewById<KnowledgeGraphView>(R.id.knowledge_graph)
+        graph.onSelection = { node ->
+            val fit = toolbar.menu.findItem(R.id.graph_fit)
+            val show = graph.canFit
+            if (fit != null && fit.isVisible != show) {
+                if (show && toolbar.isShown && ValueAnimator.areAnimatorsEnabled()) {
+                    TransitionManager.beginDelayedTransition(toolbar, Fade(Fade.IN).apply {
+                        addTarget(R.id.graph_fit)
+                        duration = resources.getInteger(R.integer.motion_short_ms).toLong()
+                    })
+                }
+                fit.isVisible = show
+            }
+            renderSelection(node)
+        }
         val details = views.findViewById<Button>(R.id.graph_details)
         details.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> positionTooltip() }
         details.setOnClickListener {
@@ -161,11 +183,12 @@ class HomeFragment : ToolbarFragment(R.layout.fragment_shell) {
         val tooltip = views.findViewById<Button>(R.id.graph_details)
         if (!tooltip.isEnabled) return
         val graph = views.findViewById<KnowledgeGraphView>(R.id.knowledge_graph)
-        val point = graph.snapshot?.nodes?.firstOrNull { it.node.id == graph.selectedId } ?: return
+        val point = graph.selectedPoint ?: return
         val x = graph.camera.screenX(point.x, graph.width)
         val y = graph.camera.screenY(point.y, graph.height)
         if (x !in 0f..graph.width.toFloat() || y !in 0f..graph.height.toFloat()) {
             tooltip.visibility = View.INVISIBLE
+            graph.reserveTooltip(tooltip)
             return
         }
         tooltip.visibility = View.VISIBLE
@@ -177,6 +200,7 @@ class HomeFragment : ToolbarFragment(R.layout.fragment_shell) {
                     0f,
                     (graph.height - tooltip.height).coerceAtLeast(0).toFloat()
                 ) - tooltip.top
+        graph.reserveTooltip(tooltip)
     }
 
     override fun onShown() {
@@ -184,7 +208,7 @@ class HomeFragment : ToolbarFragment(R.layout.fragment_shell) {
         toolbar.navigationContentDescription = toolbar.context.getString(R.string.navigation_open)
         val views = pageView ?: return
         val graph = views.findViewById<KnowledgeGraphView>(R.id.knowledge_graph)
-        renderSelection(graph.snapshot?.nodes?.firstOrNull { it.node.id == graph.selectedId }?.node)
+        renderSelection(graph.selectedPoint?.node)
         visibleScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).also { scope ->
             loadGraph(views, scope)
             scope.launch {
@@ -207,11 +231,27 @@ class HomeFragment : ToolbarFragment(R.layout.fragment_shell) {
     }
 
     private fun loadGraph(views: View, scope: CoroutineScope) {
+        val sessions = app.sessions
+        if (!sample) scope.launch {
+            val recent = views.findViewById<Button>(R.id.home_recent)
+            val session = try {
+                withContext(Dispatchers.IO) { sessions.list().firstOrNull() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            recent.visibility = if (session == null) View.GONE else View.VISIBLE
+            if (session != null) {
+                recent.text = recent.context.getString(R.string.home_recent, session.second)
+                recent.setOnClickListener { (activity as MainActivity).openSession(session.first) }
+            }
+        }
         scope.launch {
             val loading = views.findViewById<TextView>(R.id.graph_loading)
             try {
                 val data = withContext(Dispatchers.IO) {
-                    if (BuildConfig.DEBUG && sample) SampleGraph.create(views.resources) else app.sessions.knowledge()
+                    if (BuildConfig.DEBUG && sample) SampleGraph.create(views.resources) else sessions.knowledge()
                         .data()
                 }
                 val snapshot = withContext(Dispatchers.Default) { GraphLayout.compute(data) }

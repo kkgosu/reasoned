@@ -15,11 +15,6 @@
         android:titleTextAppearance="@style/TextAppearance.Harness.Toolbar"
         android:titleTextColor="@color/foreground" />
 
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/border" />
-
     <FrameLayout
         android:id="@id/appkit_content"
         android:layout_width="match_parent"

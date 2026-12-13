@@ -3,10 +3,10 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="@dimen/space_16"
-    android:layout_marginHorizontal="@dimen/space_24"
+    android:layout_marginHorizontal="@dimen/space_16"
     android:background="@drawable/surface_outline"
     android:orientation="vertical"
-    android:paddingVertical="@dimen/space_16">
+    android:paddingVertical="@dimen/space_12">
 
     <TextView
         android:id="@+id/answered_label"
@@ -23,6 +23,8 @@
 
         <TextView
             android:id="@+id/answered_question"
+            android:lineSpacingMultiplier="@dimen/reading_leading"
+            android:textStyle="bold"
             android:paddingHorizontal="@dimen/space_16"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -57,8 +59,8 @@
         android:layout_marginHorizontal="@dimen/space_16"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="6dp"
-        android:layout_marginTop="@dimen/space_16"
+        android:layout_height="3dp"
+        android:layout_marginTop="@dimen/space_12"
         android:importantForAccessibility="no"
         android:max="100"
         android:progressDrawable="@drawable/confidence_track" />
@@ -78,21 +80,36 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content" />
 
-    <com.kkgosu.reasoned.ui.text.MarkdownContentView
+    <LinearLayout
+        android:id="@+id/answered_details"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:orientation="vertical"
         android:visibility="gone">
 
-        <TextView
-            android:id="@+id/answered_thinking"
-            android:paddingHorizontal="@dimen/space_16"
+        <LinearLayout
+            android:id="@+id/answered_other"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textAppearance="@style/TextAppearance.Harness.Prose"
-            android:textColor="@color/muted_foreground"
-            android:textIsSelectable="true"
-            android:textStyle="italic" />
-    </com.kkgosu.reasoned.ui.text.MarkdownContentView>
+            android:layout_marginHorizontal="@dimen/space_16"
+            android:orientation="vertical" />
+
+        <com.kkgosu.reasoned.ui.text.MarkdownContentView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/answered_thinking"
+                android:paddingHorizontal="@dimen/space_16"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.Harness.Prose"
+                android:textColor="@color/muted_foreground"
+                android:textIsSelectable="true"
+                android:textStyle="italic" />
+        </com.kkgosu.reasoned.ui.text.MarkdownContentView>
+    </LinearLayout>
 
     <Button
         android:id="@+id/answered_reading_toggle"

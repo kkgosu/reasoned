@@ -53,7 +53,8 @@ class ResearchSourcesFragment : ToolbarFragment(R.layout.fragment_shell) {
                 fun text(value: String, style: Int) {
                     list.addView(TextView(root.context).apply {
                         setTextAppearance(style); text = value; setTextIsSelectable(true)
-                        setPadding(0, resources.getDimensionPixelSize(R.dimen.space_16), 0, 0)
+                        val gap = if (style == R.style.TextAppearance_Harness_Meta) R.dimen.space_4 else R.dimen.space_12
+                        setPadding(0, resources.getDimensionPixelSize(gap), 0, 0)
                     }, LinearLayout.LayoutParams(-1, -2))
                 }
                 if (reports.isEmpty()) text(
@@ -64,7 +65,7 @@ class ResearchSourcesFragment : ToolbarFragment(R.layout.fragment_shell) {
                     text(report.question, R.style.TextAppearance_Harness_Title)
                     text(report.brief, R.style.TextAppearance_Harness_Prose)
                     report.sources.forEach { source ->
-                        text(source.title, R.style.TextAppearance_Harness_Title)
+                        text(source.title, R.style.TextAppearance_Harness_Section)
                         text(
                             root.context.getString(
                                 R.string.research_source_meta,

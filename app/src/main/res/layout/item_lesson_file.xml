@@ -9,7 +9,9 @@
         style="@style/Widget.Harness.Button.Composer"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:ellipsize="middle"
+        android:ellipsize="end"
+        android:drawableStart="@drawable/ic_attach"
+        android:drawablePadding="@dimen/space_4"
         android:maxEms="16"
         android:maxLines="2" />
     <ImageButton

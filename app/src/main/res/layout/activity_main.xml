@@ -11,7 +11,7 @@
         android:layout_height="match_parent"
         android:layout_gravity="start"
         android:background="@color/background"
-        android:elevation="8dp"
+        android:elevation="0dp"
         android:fitsSystemWindows="true"
         android:orientation="vertical">
 
@@ -25,6 +25,8 @@
 
         <Button
             android:id="@+id/drawer_new_session"
+            android:drawableStart="@drawable/ic_add"
+            android:drawablePadding="@dimen/space_8"
             style="@style/Widget.Harness.Navigation"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -42,7 +44,7 @@
             android:layout_height="wrap_content"
             android:accessibilityHeading="true"
             android:paddingStart="@dimen/space_24"
-            android:paddingTop="@dimen/space_24"
+            android:paddingTop="@dimen/space_16"
             android:paddingEnd="@dimen/space_24"
             android:paddingBottom="@dimen/space_8"
             android:gravity="center_vertical|start"
@@ -71,7 +73,7 @@
 
         <Button
             android:id="@+id/drawer_settings"
-            style="@style/Widget.Harness.Navigation"
+            style="@style/Widget.Harness.Navigation.Preference"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/settings_title" />

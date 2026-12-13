@@ -9,44 +9,72 @@
         android:layout_height="wrap_content"
         android:focusableInTouchMode="true"
         android:orientation="vertical"
-        android:paddingVertical="@dimen/space_24">
+        android:paddingTop="@dimen/space_12"
+        android:paddingBottom="@dimen/space_24">
 
         <TextView
-            android:id="@+id/session_connection"
+            android:id="@+id/runtime_goal_label"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/space_24"
-            android:textAppearance="@style/TextAppearance.Harness.Meta" />
+            android:layout_marginHorizontal="@dimen/space_16"
+            android:breakStrategy="balanced"
+            android:labelFor="@id/runtime_goal"
+            android:textSize="@dimen/text_28"
+            android:text="@string/new_session_intro"
+            android:textAppearance="@style/TextAppearance.Harness.Title" />
 
-        <Button
-            android:id="@+id/session_settings"
-            style="@style/Widget.Harness.Navigation"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/new_session_change" />
+            android:layout_marginHorizontal="@dimen/space_16"
+            android:layout_marginTop="@dimen/space_16"
+            android:addStatesFromChildren="true"
+            android:background="@drawable/goal_input"
+            android:orientation="vertical"
+            android:padding="@dimen/space_4">
+
+            <EditText
+                android:id="@+id/runtime_goal"
+                style="@style/Widget.Harness.Input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@null"
+                android:hint="@string/runtime_goal_hint"
+                android:maxLines="6" />
+
+            <include layout="@layout/view_lesson_files" />
+
+            <ImageButton
+                android:id="@+id/attachment_add"
+                style="@style/Widget.Harness.IconButton"
+                android:layout_width="@dimen/touch_target"
+                android:layout_height="@dimen/touch_target"
+                android:src="@drawable/ic_attach"
+                android:contentDescription="@string/attachment_add"
+                android:tooltipText="@string/attachment_add" />
+
+            <include layout="@layout/view_lesson_file_actions" />
+        </LinearLayout>
 
         <RadioGroup
             android:id="@+id/session_mode"
+            style="@style/Widget.Harness.Segments"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/space_24"
+            android:layout_marginHorizontal="@dimen/space_16"
+            android:layout_marginTop="@dimen/space_12"
+            android:baselineAligned="false"
             android:checkedButton="@id/session_learn"
-            android:orientation="vertical">
+            android:orientation="horizontal">
 
             <RadioButton
                 android:id="@+id/session_learn"
-                style="@style/Widget.Harness.RadioRow"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="@dimen/touch_target"
+                style="@style/Widget.Harness.RadioRow.Segment"
                 android:text="@string/session_learning" />
 
             <RadioButton
                 android:id="@+id/session_practice"
-                style="@style/Widget.Harness.RadioRow"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="@dimen/touch_target"
+                style="@style/Widget.Harness.RadioRow.Segment"
                 android:text="@string/session_practice" />
         </RadioGroup>
 
@@ -54,45 +82,41 @@
             android:id="@+id/session_mechanic_section"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/space_24"
-            android:layout_marginTop="@dimen/space_16"
+            android:layout_marginHorizontal="@dimen/space_16"
+            android:layout_marginTop="@dimen/space_12"
             android:orientation="vertical">
 
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical|start"
+                android:layout_marginBottom="@dimen/space_8"
                 android:text="@string/runtime_mechanic"
-                android:textAppearance="@style/TextAppearance.Harness.Meta" />
+                android:textAppearance="@style/TextAppearance.Harness.Label" />
 
             <RadioGroup
                 android:id="@+id/session_mechanic"
+                style="@style/Widget.Harness.Segments"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:baselineAligned="false"
                 android:checkedButton="@id/mechanic_choice"
-                android:orientation="vertical">
+                android:orientation="horizontal">
 
                 <RadioButton
                     android:id="@+id/mechanic_choice"
-                    style="@style/Widget.Harness.RadioRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="@dimen/touch_target"
+                    style="@style/Widget.Harness.RadioRow.Segment"
                     android:text="@string/runtime_mechanic_choice" />
 
                 <RadioButton
                     android:id="@+id/mechanic_recall"
-                    style="@style/Widget.Harness.RadioRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="@dimen/touch_target"
-                    android:text="@string/runtime_mechanic_recall" />
+                    style="@style/Widget.Harness.RadioRow.Segment"
+                    android:text="@string/session_own_words" />
             </RadioGroup>
         </LinearLayout>
 
         <Button
             android:id="@+id/practice_targets"
-            style="@style/Widget.Harness.Navigation"
+            style="@style/Widget.Harness.Navigation.Preference.Settings"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:visibility="gone" />
@@ -101,70 +125,36 @@
             android:id="@+id/practice_targets_note"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/space_24"
+            android:layout_marginHorizontal="@dimen/space_16"
             android:text="@string/practice_targets_note"
             android:textAppearance="@style/TextAppearance.Harness.Meta"
             android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/runtime_goal_label"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/space_24"
-            android:layout_marginTop="@dimen/space_24"
-            android:labelFor="@id/runtime_goal"
-            android:text="@string/new_session_intro"
-            android:textAppearance="@style/TextAppearance.Harness.Title" />
-
-        <EditText
-            android:id="@+id/runtime_goal"
-            style="@style/Widget.Harness.Input"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/space_24"
-            android:layout_marginTop="@dimen/space_16"
-            android:hint="@string/runtime_goal_hint"
-            android:maxLines="6"
-            android:minLines="3" />
-
-        <ImageButton
-            android:id="@+id/attachment_add"
-            style="@style/Widget.Harness.IconButton"
-            android:layout_width="@dimen/touch_target"
-            android:layout_height="@dimen/touch_target"
-            android:layout_marginStart="@dimen/space_24"
-            android:src="@drawable/ic_add"
-            android:contentDescription="@string/attachment_add"
-            android:tooltipText="@string/attachment_add" />
-
-        <include
-            layout="@layout/view_lesson_files"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/space_24"
-            android:layout_marginTop="@dimen/space_8" />
-
-        <include
-            layout="@layout/view_lesson_file_actions"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/space_24" />
-
-        <CheckBox
+        <Switch
             android:id="@+id/session_research"
-            style="@style/Widget.Harness.CheckRow"
+            android:minHeight="@dimen/touch_target"
+            android:background="?android:attr/selectableItemBackground"
+            android:switchPadding="@dimen/space_12"
+            android:textAppearance="@style/TextAppearance.Harness.Prose"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/space_24"
-            android:layout_marginTop="@dimen/space_16"
+            android:layout_marginHorizontal="@dimen/space_16"
+            android:layout_marginTop="@dimen/space_4"
             android:text="@string/research_allow" />
 
         <TextView
+            android:text="@string/new_session_research_notice"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/space_24"
-            android:id="@+id/session_research_notice"
-            android:text="@string/new_session_research_notice"
+            android:layout_marginHorizontal="@dimen/space_16"
+            android:textAppearance="@style/TextAppearance.Harness.Meta" />
+
+        <TextView
+            android:id="@+id/session_local_notice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/space_16"
+            android:layout_marginTop="@dimen/space_12"
             android:textAppearance="@style/TextAppearance.Harness.Meta" />
 
         <Button
@@ -172,26 +162,27 @@
             style="@style/Widget.Harness.Button"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/space_24"
-            android:layout_marginTop="@dimen/space_16"
+            android:layout_marginHorizontal="@dimen/space_16"
+            android:layout_marginTop="@dimen/space_12"
+            android:enabled="false"
             android:text="@string/runtime_create" />
 
-        <TextView
+        <Button
+            android:id="@+id/session_settings"
+            style="@style/Widget.Harness.Navigation.Preference"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/space_24"
-            android:layout_marginTop="@dimen/space_16"
-            android:id="@+id/session_local_notice"
-            android:text="@string/new_session_local"
-            android:textAppearance="@style/TextAppearance.Harness.Meta" />
+            android:paddingStart="@dimen/space_16"
+            android:paddingEnd="@dimen/space_16"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/session_create_status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="@dimen/space_24"
-            android:layout_marginTop="@dimen/space_16"
+            android:layout_marginHorizontal="@dimen/space_16"
             android:accessibilityLiveRegion="polite"
-            android:textAppearance="@style/TextAppearance.Harness.Meta" />
+            android:textAppearance="@style/TextAppearance.Harness.Meta"
+            android:textColor="@color/answer_incorrect" />
     </LinearLayout>
 </ScrollView>

@@ -10,16 +10,19 @@
     <dimen name="radius_8">8dp</dimen>
     <dimen name="radius_12">12dp</dimen>
     <dimen name="radius_16">16dp</dimen>
-    <dimen name="text_11">11sp</dimen>
-    <dimen name="text_12_5">12.5sp</dimen>
+    <dimen name="text_13">13sp</dimen>
+    <item type="dimen" name="reading_leading" format="float">1.1</item>
     <dimen name="text_14">14sp</dimen>
+    <dimen name="text_15">15sp</dimen>
     <dimen name="text_16">16sp</dimen>
     <dimen name="text_20">20sp</dimen>
     <dimen name="text_25">25sp</dimen>
+    <dimen name="text_28">28sp</dimen>
     <dimen name="text_32">32sp</dimen>
     <!-- Android accessibility adaptation, not a desktop design token. -->
+    <dimen name="plan_marker">28dp</dimen>
     <dimen name="touch_target">48dp</dimen>
-    <dimen name="runtime_question_extra_height">50dp</dimen>
+    <dimen name="diagram_preview_height">384dp</dimen>
     <dimen name="table_column_max_width">192dp</dimen>
     <integer name="motion_short_ms">150</integer>
 </resources>

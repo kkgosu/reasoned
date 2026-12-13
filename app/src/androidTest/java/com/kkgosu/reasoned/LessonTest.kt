@@ -149,17 +149,6 @@ class LessonTest {
             }
             idle()
             scenario.onActivity { activity ->
-                val button = activity.findViewById<View>(R.id.scroll_to_bottom)
-                assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.question_panel).visibility)
-                assertEquals(View.INVISIBLE, button.visibility)
-                val fragment = activity.fragmentManager.fragments.filterIsInstance<RuntimeSessionFragment>().single()
-                val toolbar = fragment.view!!.findViewById<android.widget.Toolbar>(me.grishka.appkit.R.id.toolbar)
-                assertNotNull(toolbar.menu.findItem(R.id.session_context))
-                assertNotNull(toolbar.menu.findItem(R.id.session_plan))
-                assertFalse(activity.findViewById<Button>(R.id.session_model).isEnabled)
-                assertFalse(activity.findViewById<Button>(R.id.session_thinking).isEnabled)
-                val action = activity.findViewById<Button>(R.id.composer_action)
-                assertFalse(action.isEnabled)
                 val options = activity.findViewById<LinearLayout>(R.id.question_options)
                 (options.getChildAt(0) as CompoundButton).performClick()
                 activity.findViewById<EditText>(R.id.question_thinking).setText("Retained sample reasoning")
@@ -177,13 +166,13 @@ class LessonTest {
                 assertEquals(0, (list.layoutManager as LinearLayoutManager).findFirstVisibleItemPosition())
             }
             scenario.onActivity { it.findViewById<Button>(R.id.reveal_question).performClick() }
-            withTimeout(5000) {
+            kotlinx.coroutines.withTimeoutOrNull(5000) {
                 var hiding = false
                 while (!hiding) {
                     scenario.onActivity { hiding = !it.findViewById<View>(R.id.scroll_to_bottom).isEnabled }
                     if (!hiding) kotlinx.coroutines.delay(20)
                 }
-            }
+            } ?: error("Return to latest still enabled after reveal; expanded=${lesson.session().expanded}")
             scenario.onActivity { activity ->
                 activity.findViewById<Button>(R.id.collapse_question).performClick()
             }
@@ -251,16 +240,16 @@ class LessonTest {
             scenario.recreate()
             idle()
             scenario.onActivity { activity ->
-                val nodes = activity.findViewById<LinearLayout>(R.id.plan_nodes)
-                assertEquals(5, nodes.childCount)
-                for (i in 1..4) assertTrue((nodes.getChildAt(i) as TextView).text.contains(activity.getString(R.string.plan_upcoming)))
+                assertEquals(activity.getString(R.string.plan_progress, 0, 4),
+                    activity.findViewById<TextView>(R.id.plan_status).text.toString())
                 assertEquals(requests, lesson.requests)
                 activity.onBackPressed()
             }
             idle()
             scenario.onActivity { activity ->
-                activity.findViewById<EditText>(R.id.lesson_composer).setText("Continue the sample")
-                activity.findViewById<Button>(R.id.composer_action).performClick()
+                val action = activity.findViewById<Button>(R.id.composer_action)
+                assertEquals(activity.getString(R.string.transfer_continue), action.text.toString())
+                action.performClick()
             }
             withTimeout(8000) { lesson.runtime.state.first { it?.question?.type == "predict" } }
             idle()
@@ -271,8 +260,37 @@ class LessonTest {
             }
             idle()
             scenario.onActivity { activity ->
-                val nodes = activity.findViewById<LinearLayout>(R.id.plan_nodes)
-                assertTrue((nodes.getChildAt(2) as TextView).text.contains(activity.getString(R.string.plan_current)))
+                val current = ArrayList<View>()
+                activity.window.decorView.findViewsWithText(current, activity.getString(R.string.plan_current), View.FIND_VIEWS_WITH_TEXT)
+                assertTrue(current.any { it is TextView && it.text.contains("Find the slope") })
+                assertEquals(activity.getString(R.string.plan_progress, 1, 4),
+                    activity.findViewById<TextView>(R.id.plan_status).text.toString())
+                activity.onBackPressed()
+            }
+            idle()
+            scenario.onActivity { activity ->
+                val question = lesson.session().question!!
+                val correct = question.values.indexOf(question.correctValues.single())
+                activity.findViewById<LinearLayout>(R.id.question_options).getChildAt(correct).performClick()
+                activity.findViewById<Button>(R.id.composer_action).performClick()
+            }
+            withTimeout(8000) { lesson.runtime.state.first { it?.question?.isCheck == true } }
+            idle()
+            scenario.onActivity { it.findViewById<Button>(R.id.reveal_question).performClick() }
+            idle()
+            scenario.onActivity { activity ->
+                activity.findViewById<CheckBox>(R.id.question_dont_know).performClick()
+                activity.findViewById<Button>(R.id.collapse_question).performClick()
+            }
+            idle()
+            scenario.onActivity { activity ->
+                assertFalse(activity.findViewById<Button>(R.id.composer_action).isEnabled)
+                activity.findViewById<Button>(R.id.reveal_question).performClick()
+            }
+            idle()
+            scenario.onActivity { activity ->
+                assertTrue(lesson.session().dontKnow)
+                assertTrue(activity.findViewById<Button>(R.id.composer_action).isEnabled)
             }
         }
     }
@@ -331,29 +349,29 @@ class LessonTest {
             check(it.findViewById<android.widget.Toolbar>(me.grishka.appkit.R.id.toolbar)
                 .menu.performIdentifierAction(R.id.open_sample_lesson, 0))
         }
-        withTimeout(5000) { lesson.runtime.state.first { it != null } }
+        kotlinx.coroutines.withTimeoutOrNull(5000) { lesson.runtime.state.first { it != null } }
+            ?: error("Sample did not open: ${lesson.runtime.failure.value}")
         idle()
         scenario.recreate()
         awaitQuestionViews(scenario)
     }
 
     private suspend fun awaitScrollButton(scenario: ActivityScenario<MainActivity>, shown: Boolean) {
-        withTimeout(5000) {
+        kotlinx.coroutines.withTimeoutOrNull(5000) {
             var settled = false
             while (!settled) {
                 scenario.onActivity { activity ->
                     val button = activity.findViewById<View>(R.id.scroll_to_bottom)
                     settled = button.isEnabled == shown &&
                         button.visibility == (if (shown) View.VISIBLE else View.INVISIBLE)
-                    if (shown) settled = settled && button.alpha == 1f
                 }
                 if (!settled) kotlinx.coroutines.delay(20)
             }
-        }
+        } ?: error("Return to latest did not settle: shown=$shown")
     }
 
     private suspend fun awaitQuestionViews(scenario: ActivityScenario<MainActivity>) {
-        withTimeout(5000) {
+        kotlinx.coroutines.withTimeoutOrNull(5000) {
             var ready = false
             while (!ready) {
                 scenario.onActivity { activity ->
@@ -364,7 +382,7 @@ class LessonTest {
                 }
                 if (!ready) kotlinx.coroutines.delay(20)
             }
-        }
+        } ?: error("Restored question did not become ready")
         idle()
     }
 

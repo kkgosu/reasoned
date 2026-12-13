@@ -1,9 +1,6 @@
 package com.kkgosu.reasoned.ui.adapters
 
-import android.content.Context
-import android.content.res.ColorStateList
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.view.ActionMode
 import android.view.Menu
@@ -32,6 +29,7 @@ import me.grishka.appkit.views.UsableRecyclerView
 class LessonAdapter(
     private val markdown: io.noties.markwon.Markwon? = null,
     private val onClarify: ((Long, String) -> Unit)? = null,
+    private val sideChat: Boolean = false,
 ) :
     UsableRecyclerView.Adapter<RecyclerView.ViewHolder>(null) {
     private var items: List<LessonDisplayItem> = emptyList()
@@ -109,10 +107,22 @@ class LessonAdapter(
     private inner class TextHolder(view: View) : RecyclerView.ViewHolder(view) {
         val text: TextView = view.findViewById(R.id.item_text)
         private val label: TextView = view.findViewById(R.id.item_label)
+        private val speaker: TextView = view.findViewById(R.id.side_speaker)
         private val divider: View = view.findViewById(R.id.item_divider)
         private val band: View = view.findViewById(R.id.item_band)
         fun bind(item: TextDisplayItem) {
-            text.setTextAppearance(if (item.role == Role.TITLE) R.style.TextAppearance_Harness_Title else R.style.TextAppearance_Harness_Prose)
+            val notice = sideChat && item.id == 0L
+            val quote = sideChat && item.id == 1L
+            if (sideChat) {
+                val user = item.role == Role.SIDE_USER
+                speaker.visibility = if (user || item.role == Role.SIDE_HELPER) View.VISIBLE else View.GONE
+                if (speaker.visibility == View.VISIBLE) speaker.setText(if (user) R.string.side_you else R.string.side_helper)
+            }
+            text.setTextAppearance(when {
+                notice -> R.style.TextAppearance_Harness_Meta
+                item.role == Role.TITLE -> R.style.TextAppearance_Harness_Title
+                else -> R.style.TextAppearance_Harness_Prose
+            })
             if (Build.VERSION.SDK_INT >= 28) text.isAccessibilityHeading = item.role == Role.TITLE
             val learner = item.role == Role.LEARNER
             val thinking = item.role == Role.THINKING
@@ -121,17 +131,23 @@ class LessonAdapter(
             divider.visibility = if (runtime && !learner &&
                 (previous is AnsweredDisplayItem || previous is TextDisplayItem && previous.role == Role.LEARNER)
             ) View.VISIBLE else View.GONE
-            band.setBackgroundResource(if (runtime && learner) R.drawable.learner_band else android.R.color.transparent)
-            text.setTextColor(itemView.context.getColor(if (learner || thinking) R.color.muted_foreground else R.color.foreground))
+            band.setBackgroundResource(when {
+                quote -> R.drawable.quote_rule
+                runtime && learner -> R.drawable.learner_band
+                else -> android.R.color.transparent
+            })
+            text.setTextColor(itemView.context.getColor(if (notice || learner || thinking) R.color.muted_foreground else R.color.foreground))
             if (learner) text.setTypeface(text.typeface, Typeface.ITALIC)
             label.visibility =
-                if (learner || thinking || item.role in setOf(
+                if (quote || learner || thinking || item.role in setOf(
                         Role.QUESTION,
                         Role.FIGURE, Role.RESEARCH, Role.ASSESSMENT
                     )
                 ) View.VISIBLE else View.GONE
             text.markdownBody.visibility = View.VISIBLE
+            label.contentDescription = null
             label.isEnabled = true
+            label.isFocusable = learner || thinking
             if (learner || thinking) disclosure(
                 label,
                 text,
@@ -145,13 +161,13 @@ class LessonAdapter(
                     when (item.role) {
                         Role.FIGURE -> R.string.diagram_reviewed; Role.RESEARCH -> R.string.research_report_label
                         Role.ASSESSMENT -> R.string.runtime_probe_assessment
-                        else -> R.string.runtime_question
+                        else -> if (quote) R.string.side_quote else R.string.runtime_question
                     }
                 )
                 label.setOnClickListener(null)
-                label.isEnabled = false
+                label.isClickable = false
             }
-            if (markdown != null && item.role != Role.TITLE) {
+            if (markdown != null && item.role != Role.TITLE && !notice) {
                 if (item.role in setOf(Role.QUESTION, Role.PRACTICE)) markdown.setToolMarkdown(
                     text,
                     item.text
@@ -194,19 +210,12 @@ class LessonAdapter(
     private inner class AssessmentHolder(view: View) : RecyclerView.ViewHolder(view) {
         fun bind(item: AssessmentDisplayItem) = with(itemView) {
             val strands = findViewById<LinearLayout>(R.id.assessment_strands)
+            val summary = findViewById<TextView>(R.id.assessment_summary)
             strands.removeAllViews()
             item.assessment.strands.forEach { strand ->
-                val padding = resources.getDimensionPixelSize(R.dimen.space_12)
                 val block = LinearLayout(context).apply {
                     orientation = LinearLayout.VERTICAL
-                    setPadding(padding, padding, padding, padding)
-                    background = GradientDrawable().apply {
-                        cornerRadius = resources.getDimension(R.dimen.radius_12)
-                        setColor(context.getColor(R.color.background))
-                    }
-                    layoutParams = LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                    ).apply { bottomMargin = resources.getDimensionPixelSize(R.dimen.space_8) }
+                    setPadding(0, 0, 0, resources.getDimensionPixelSize(R.dimen.space_12))
                 }
                 block.addView(TextView(context).apply {
                     setTextAppearance(R.style.TextAppearance_Harness_Prose)
@@ -218,7 +227,7 @@ class LessonAdapter(
                 val body = TextView(context).apply {
                     setTextAppearance(R.style.TextAppearance_Harness_Prose)
                     setTextColor(context.getColor(R.color.muted_foreground))
-                    setLineSpacing(0f, 1.5f)
+                    setLineSpacing(0f, summary.lineSpacingMultiplier)
                     setTextIsSelectable(true)
                 }
                 block.addView(MarkdownContentView(context).apply { addView(body) })
@@ -226,7 +235,6 @@ class LessonAdapter(
                 else markdown.setLessonMarkdown(body, strand.assessment)
                 strands.addView(block)
             }
-            val summary = findViewById<TextView>(R.id.assessment_summary)
             if (markdown == null) summary.text = item.assessment.summary
             else markdown.setLessonMarkdown(summary, item.assessment.summary)
             summary.markdownBody.visibility = if (item.assessment.summary.isBlank()) View.GONE else View.VISIBLE
@@ -249,8 +257,9 @@ class LessonAdapter(
                 if (open) R.string.transcript_close else R.string.transcript_open,
                 title
             )
-            if (Build.VERSION.SDK_INT >= 30) toggle.stateDescription =
-                toggle.context.getString(if (open) R.string.transcript_expanded else R.string.transcript_collapsed)
+            val state = toggle.context.getString(if (open) R.string.transcript_expanded else R.string.transcript_collapsed)
+            if (Build.VERSION.SDK_INT >= 30) toggle.stateDescription = state
+            else toggle.contentDescription = "$title, $state"
         }
         render()
         toggle.setOnClickListener {
@@ -273,8 +282,12 @@ class LessonAdapter(
                 }
             )
             label.text = when {
-                item.dontKnow -> "$title · ${context.getString(R.string.runtime_dont_know)}"
-                graded -> "$title · ${context.getString(if (correct) R.string.transcript_correct else R.string.transcript_incorrect)}"
+                item.dontKnow -> context.getString(R.string.transcript_result, title, context.getString(R.string.runtime_dont_know))
+                graded -> context.getString(
+                    R.string.transcript_result,
+                    context.getString(if (correct) R.string.transcript_correct else R.string.transcript_incorrect),
+                    title
+                )
                 else -> title
             }
             label.setTextColor(
@@ -294,61 +307,35 @@ class LessonAdapter(
                 listOf(item.question, item.details).filter { it.isNotBlank() }.joinToString("\n\n")
             )
             val choices = findViewById<LinearLayout>(R.id.answered_choices)
+            val other = findViewById<LinearLayout>(R.id.answered_other)
             choices.removeAllViews()
+            other.removeAllViews()
             item.choices.forEachIndexed { index, choice ->
                 val selected = !item.dontKnow && item.values[index] in item.selectedValues
                 val key = item.values[index] in item.correctValues
-                val color = context.getColor(
-                    when {
-                        key -> R.color.answer_correct; selected && graded -> R.color.answer_incorrect; selected -> R.color.foreground; else -> R.color.border
-                    }
-                )
-                choices.addView(TextView(context).apply {
+                val target = if (selected || key) choices else other
+                val answer = when {
+                    selected && key -> context.getString(R.string.transcript_selected_key, choice)
+                    selected -> context.getString(R.string.transcript_selected, choice)
+                    key -> context.getString(R.string.transcript_key, choice)
+                    else -> choice
+                }
+                target.addView(TextView(context).apply {
                     setTextAppearance(R.style.TextAppearance_Harness_Prose)
-                    setTextColor(context.getColor(if (selected || key) R.color.foreground else R.color.muted_foreground))
+                    if (target === other) setTextColor(context.getColor(R.color.muted_foreground))
                     setTextIsSelectable(true)
-                    val padding = resources.getDimensionPixelSize(R.dimen.space_12)
-                    setPadding(padding, padding, padding, padding)
-                    layoutParams = LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                    ).apply {
-                        topMargin = resources.getDimensionPixelSize(R.dimen.space_8)
-                    }
-                    background = GradientDrawable().apply {
-                        cornerRadius = resources.getDimension(R.dimen.space_12)
-                        setStroke(resources.displayMetrics.density.toInt().coerceAtLeast(1), color)
-                        setColor(
-                            if (selected) (color and 0x00FFFFFF) or 0x18000000 else context.getColor(
-                                R.color.surface
-                            )
-                        )
-                    }
-                    text(
-                        this,
-                        (if (key) "✓  " else if (selected && graded) "✗  " else if (selected) "•  " else "") +
-                                listOf(
-                                    choice,
-                                    item.descriptions.getOrNull(index).orEmpty()
-                                ).filter { it.isNotBlank() }.joinToString("\n\n")
-                    )
-                    contentDescription = when {
-                        key -> context.getString(
-                            R.string.transcript_key,
-                            choice
-                        ); selected -> context.getString(
-                            R.string.transcript_selected,
-                            choice
-                        ); else -> choice
-                    }
+                    setPadding(0, resources.getDimensionPixelSize(R.dimen.space_4), 0, 0)
+                    val description = item.descriptions.getOrNull(index).orEmpty()
+                    text(this, if (description.isBlank()) answer else "$answer\n\n$description")
                 })
             }
+            choices.visibility = if (choices.childCount == 0) View.GONE else View.VISIBLE
             findViewById<TextView>(R.id.answered_text).apply {
                 markdownBody.visibility =
-                    if (!item.dontKnow && item.selectedValues.isNotEmpty()) View.GONE else View.VISIBLE
+                    if (item.dontKnow || item.selectedValues.isNotEmpty()) View.GONE else View.VISIBLE
                 text(
                     this,
-                    if (item.dontKnow) context.getString(R.string.runtime_dont_know) else item.answer,
+                    item.answer,
                     authored = false
                 )
             }
@@ -356,7 +343,6 @@ class LessonAdapter(
             findViewById<ProgressBar>(R.id.answered_confidence).apply {
                 visibility = if (confidence == null) View.GONE else View.VISIBLE
                 progress = confidence ?: 0
-                progressTintList = ColorStateList.valueOf(context.confidenceColor(confidence ?: 0))
             }
             findViewById<TextView>(R.id.answered_confidence_label).apply {
                 visibility = if (confidence == null) View.GONE else View.VISIBLE
@@ -365,16 +351,16 @@ class LessonAdapter(
             }
             val thinking = findViewById<TextView>(R.id.answered_thinking)
             text(thinking, item.thinking, authored = false)
+            thinking.markdownBody.visibility = if (item.thinking.isBlank()) View.GONE else View.VISIBLE
             findViewById<TextView>(R.id.answered_thinking_toggle).apply {
-                visibility = if (item.thinking.isBlank()) View.GONE else View.VISIBLE
-                disclosure(
-                    this,
-                    thinking,
-                    item.id,
-                    "thinking",
-                    context.getString(R.string.transcript_your_thinking)
-                )
-                if (item.thinking.isBlank()) thinking.markdownBody.visibility = View.GONE
+                val hasOptions = other.childCount > 0
+                visibility = if (hasOptions || item.thinking.isNotBlank()) View.VISIBLE else View.GONE
+                val title = when {
+                    !hasOptions -> R.string.transcript_your_thinking
+                    item.thinking.isBlank() -> R.string.transcript_other_choices
+                    else -> R.string.transcript_answer_details
+                }
+                disclosure(this, itemView.findViewById<View>(R.id.answered_details), item.id, "thinking", context.getString(title))
             }
             val reading = findViewById<TextView>(R.id.answered_reading)
             text(reading, item.readingThinking, authored = false)
@@ -390,26 +376,19 @@ class LessonAdapter(
                 if (item.readingThinking.isBlank()) reading.markdownBody.visibility = View.GONE
             }
             val why = findViewById<TextView>(R.id.answered_why)
-            text(
-                why,
-                listOf(
-                    if (item.choices.isEmpty()) item.correctAnswer else item.values.indices.filter { item.values[it] in item.correctValues }
-                        .joinToString("\n") { item.choices[it] },
-                    item.explanation
-                ).filter { it.isNotBlank() }.distinct()
-                    .joinToString("\n\n")
-            )
+            val feedback = listOf(
+                if (item.choices.isEmpty()) item.correctAnswer else "",
+                item.explanation
+            ).filter { it.isNotBlank() }.distinct().joinToString("\n\n")
+            text(why, feedback)
             findViewById<TextView>(R.id.answered_why_toggle).apply {
-                visibility = if (item.correctAnswer.isBlank()) View.GONE else View.VISIBLE
+                visibility = if (feedback.isBlank()) View.GONE else View.VISIBLE
                 disclosure(
-                    this,
-                    why,
-                    item.id,
-                    "why",
+                    this, why, item.id, "why",
                     context.getString(if (item.choices.isEmpty()) R.string.transcript_reference else R.string.transcript_why),
-                    initiallyOpen = item.choices.isEmpty() && item.questionType != "predict"
+                    initiallyOpen = !graded || !correct
                 )
-                if (item.correctAnswer.isBlank()) why.markdownBody.visibility = View.GONE
+                if (feedback.isBlank()) why.markdownBody.visibility = View.GONE
             }
         }
     }
@@ -446,10 +425,3 @@ class LessonAdapter(
         const val TEXT_CHANGED = "text"
     }
 }
-
-internal fun Context.confidenceColor(value: Int): Int = getColor(
-    intArrayOf(
-        R.color.confidence_0, R.color.confidence_1, R.color.confidence_2,
-        R.color.confidence_3, R.color.confidence_4, R.color.confidence_5,
-    )[(value.coerceIn(0, 100) + 10) / 20]
-)

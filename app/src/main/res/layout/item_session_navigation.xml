@@ -11,4 +11,4 @@
     android:paddingTop="@dimen/space_12"
     android:paddingEnd="@dimen/space_24"
     android:paddingBottom="@dimen/space_12"
-    android:textAppearance="@style/TextAppearance.Harness" />
+    android:textAppearance="@style/TextAppearance.Harness.Prose" />

@@ -3,7 +3,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:paddingHorizontal="@dimen/space_24"
-    android:paddingVertical="@dimen/space_8">
+    android:paddingVertical="@dimen/space_4">
 
     <TextView
         android:id="@+id/graph_result_text"

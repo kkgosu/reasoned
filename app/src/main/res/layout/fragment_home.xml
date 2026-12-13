@@ -22,11 +22,12 @@
         style="@style/Widget.Harness.Navigation"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_margin="@dimen/space_16"
+        android:layout_marginHorizontal="@dimen/space_16"
+        android:layout_marginVertical="@dimen/space_8"
         android:background="@drawable/search_bar_background"
         android:drawableStart="@drawable/ic_search"
         android:drawablePadding="@dimen/space_16"
-        android:minHeight="56dp"
+        android:minHeight="@dimen/touch_target"
         android:text="@string/graph_search" />
 
     <FrameLayout
@@ -44,10 +45,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_gravity="center_vertical"
-            android:gravity="top|start"
+            android:gravity="center"
             android:paddingHorizontal="@dimen/space_24"
             android:text="@string/graph_loading"
-            android:textAppearance="@style/TextAppearance.Harness.Meta" />
+            android:textAppearance="@style/TextAppearance.Harness.Prose"
+            android:textColor="@color/muted_foreground" />
 
         <Button
             android:id="@+id/graph_details"
@@ -68,4 +70,22 @@
             android:textSize="@dimen/text_14"
             android:visibility="invisible" />
     </FrameLayout>
+
+    <Button
+        android:id="@+id/home_recent"
+        style="@style/Widget.Harness.Navigation.Preference"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:visibility="gone" />
+
+    <Button
+        android:id="@+id/home_new_session"
+        style="@style/Widget.Harness.Button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/space_16"
+        android:layout_marginBottom="@dimen/space_12"
+        android:text="@string/new_session" />
 </LinearLayout>

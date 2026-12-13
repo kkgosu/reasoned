@@ -1,9 +1,12 @@
 package com.kkgosu.reasoned
 
+import android.app.Activity
+import android.content.Intent
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
+import androidx.core.content.FileProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -24,6 +27,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
@@ -185,12 +189,24 @@ class ProviderSetupTest {
                         .setText("test-only-unsaved-key-for-openai")
                     activity.findViewById<Button>(R.id.runtime_provider).performClick()
                 }
+                settle()
+                val search = InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow
+                    .findAccessibilityNodeInfosByViewId(app.resources.getResourceName(R.id.choice_search))
+                    .singleOrNull() ?: error("No provider search: ${activeLabels()}")
+                assertTrue(search.performAction(
+                    android.view.accessibility.AccessibilityNodeInfo.ACTION_SET_TEXT,
+                    android.os.Bundle().apply {
+                        putCharSequence(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "deep")
+                    }
+                ))
+                settle()
                 clickDialog("DeepSeek")
                 settle()
                 scenario.onActivity { activity ->
                     assertEquals(Connections.key("openai"), app.savedConnection())
                 }
                 clickDialog(app.getString(android.R.string.cancel))
+                settle()
                 scenario.onActivity { activity ->
                     assertEquals(Connections.key("openai"), app.savedConnection())
                     assertEquals("test-only-unsaved-key-for-openai",
@@ -295,43 +311,85 @@ class ProviderSetupTest {
     }
 
     @Test
-    fun newSessionNoticeNamesTheSelectedProvider() {
+    fun setupPreservesTheGoalAndOnlyEnablesStartWithASavedKeyAndModel() {
         val oldConnection = preferences.getString("connection", null)
-        val oldModel = preferences.getString("model:key:deepseek", null)
+        val oldEndpoint = preferences.getString("custom_endpoint", null)
+        val url = "https://${UUID.randomUUID()}.example/v1"
+        val endpoint = Connections.endpointId(url)
+        val connection = app.saveCustomEndpoint(url, false)
+        val credentials = app.credentialStore(requireNotNull(app.providerConfig(connection)).credentialId)
+        val source = File(app.cacheDir, "updates/$endpoint.txt")
         try {
-            preferences.edit().putString("connection", Connections.key("deepseek"))
-                .putString("model:key:deepseek", "sk-not-a-model").commit()
+            source.parentFile!!.mkdirs()
+            source.writeText("Authored example: slope")
+            app.saveConnection(connection, "fixture-model")
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 scenario.onActivity { it.showFragmentClearingBackStack(NewSessionFragment()) }
                 settle()
                 scenario.onActivity { activity ->
-                    val notice =
-                        activity.findViewById<TextView>(R.id.session_local_notice).text.toString()
-                    assertTrue(notice.contains("DeepSeek"))
-                    assertFalse(notice.contains("OpenAI"))
-                    assertTrue(
-                        activity.findViewById<TextView>(R.id.session_research_notice)
-                            .text.toString().contains("DeepSeek")
-                    )
                     val start = activity.findViewById<Button>(R.id.runtime_start)
-                    assertFalse(start.isEnabled)
-                    activity.findViewById<View>(R.id.attachment_add).performClick()
-                    assertFalse("Attachments must not bypass connection setup", start.isEnabled)
-                    activity.findViewById<View>(R.id.attachment_add).performClick()
-                    assertFalse(start.isEnabled)
+                    assertEquals(activity.getString(R.string.new_session_change), start.text)
+                    assertTrue(start.isEnabled)
+                    assertFalse(activity.findViewById<TextView>(R.id.session_local_notice).text.contains("ChatGPT"))
+                    activity.findViewById<EditText>(R.id.runtime_goal).setText("Learn about slopes")
+                    val fragment = activity.fragmentManager.fragments.filterIsInstance<NewSessionFragment>().single()
+                    fragment.onActivityResult(151, Activity.RESULT_OK, Intent().setData(
+                        FileProvider.getUriForFile(app, "${app.packageName}.updates", source)))
                 }
-                preferences.edit().putString("model:key:deepseek", "deepseek-flash").commit()
-                scenario.recreate(); settle()
+                settle()
                 scenario.onActivity { activity ->
+                    assertEquals(source.name, activity.findViewById<Button>(R.id.attachment_open).text)
+                    activity.findViewById<Button>(R.id.runtime_start).performClick()
+                }
+                settle()
+                scenario.onActivity { activity ->
+                    assertTrue(activity.findViewById<EditText>(R.id.runtime_key).isShown)
+                    activity.findViewById<EditText>(R.id.runtime_key).setText("test-only-fixture-key")
+                    activity.findViewById<Button>(R.id.runtime_save_key).performClick()
+                }
+                runBlocking {
+                    withTimeout(5000) { while (!credentials.hasSavedKey()) kotlinx.coroutines.delay(20) }
+                }
+                scenario.onActivity { it.onBackPressed() }
+                settle()
+                scenario.recreate()
+                settle()
+                scenario.onActivity { activity ->
+                    val goal = activity.findViewById<EditText>(R.id.runtime_goal)
+                    assertEquals("Learn about slopes", goal.text.toString())
+                    assertEquals(source.name, activity.findViewById<Button>(R.id.attachment_open).text)
                     val start = activity.findViewById<Button>(R.id.runtime_start)
+                    assertEquals(activity.getString(R.string.runtime_create), start.text)
                     assertTrue(start.isEnabled)
+                    val notice = activity.findViewById<TextView>(R.id.session_local_notice).text
+                    assertTrue(notice.contains(app.providerLabel(connection)))
+                    assertTrue(activity.findViewById<Button>(R.id.session_settings).text.contains("fixture-model"))
+                    activity.findViewById<View>(R.id.attachment_remove).performClick()
+                }
+                settle()
+                scenario.onActivity { activity ->
+                    val goal = activity.findViewById<EditText>(R.id.runtime_goal)
+                    val start = activity.findViewById<Button>(R.id.runtime_start)
+                    goal.setText("   ")
                     activity.findViewById<View>(R.id.attachment_add).performClick()
+                    assertFalse(start.isEnabled)
+                    goal.setText("Try another goal")
                     assertTrue(start.isEnabled)
+                }
+                app.saveConnection(connection, "sk-not-a-model")
+                scenario.recreate()
+                settle()
+                scenario.onActivity { activity ->
+                    assertEquals(activity.getString(R.string.new_session_change),
+                        activity.findViewById<Button>(R.id.runtime_start).text)
                 }
             }
         } finally {
+            source.delete()
+            credentials.forget()
             preferences.edit().putString("connection", oldConnection)
-                .putString("model:key:deepseek", oldModel).commit()
+                .putString("custom_endpoint", oldEndpoint).remove("model:$connection")
+                .remove("custom_url:$endpoint").remove("custom_keyless:$endpoint").commit()
         }
     }
 

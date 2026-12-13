@@ -1,17 +1,24 @@
 package com.kkgosu.reasoned.fragments
 
 import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Typeface
 import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import com.kkgosu.reasoned.BuildConfig
 import com.kkgosu.reasoned.R
 import com.kkgosu.reasoned.ReasonedApplication
 import com.kkgosu.reasoned.model.StudyPlan
-import com.kkgosu.reasoned.ui.text.lessonMarkdown
+import com.kkgosu.reasoned.model.validateDag
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +28,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import me.grishka.appkit.Nav
 import me.grishka.appkit.fragments.ToolbarFragment
 
 /** Progress styling is presentation-only; the saved transcript's plan diagram stays monochrome. */
@@ -32,11 +40,10 @@ private fun StudyPlan.progressDiagramMarkdown(context: Context, position: Pair<S
     fun covered(id: String) = id == current || id in visited
     fun color(resource: Int) = "#%06x".format(context.getColor(resource) and 0xffffff)
     val ink = color(R.color.foreground)
-    val border = color(R.color.border)
+    val border = color(R.color.outline)
     append(diagramMarkdown().removeSuffix("```"))
     append("classDef visited fill:${color(R.color.background)},fill-opacity:0.5,stroke:$ink,color:$ink\n")
-    // Mermaid approximation of LearnHarness's blurred yellow halo; no custom SVG filters.
-    append("classDef current fill:${color(R.color.plan_current)},fill-opacity:0.25,stroke:$ink,color:$ink,font-weight:bold\n")
+    append("classDef current fill:${color(R.color.plan_current)},fill-opacity:0.12,stroke:$ink,color:$ink,font-weight:bold\n")
     append("classDef upcoming fill:${color(R.color.surface)},stroke:$border,color:${color(R.color.muted_foreground)}\n")
     nodes.forEachIndexed { index, node ->
         val status = when {
@@ -66,18 +73,13 @@ class SessionPlanFragment : ToolbarFragment(R.layout.fragment_shell) {
         val app = inflater.context.applicationContext as ReasonedApplication
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).also { visible ->
             visible.launch {
-                val list = views.findViewById<LinearLayout>(R.id.plan_nodes)
-                fun paragraph(value: String) {
-                    list.addView(TextView(inflater.context).apply {
-                        text = value; setTextAppearance(R.style.TextAppearance_Harness_Prose)
-                        setPadding(0, resources.getDimensionPixelSize(R.dimen.space_24), 0, 0)
-                        setTextIsSelectable(true)
-                    })
-                }
+                val status = views.findViewById<TextView>(R.id.plan_status)
                 try {
                     val lesson = if (BuildConfig.DEBUG && sample) app.sampleLesson() else null
                     val sessionId = lesson?.sessionId ?: arguments!!.getString("session")!!
-                    val saved = withContext(Dispatchers.IO) { (lesson?.store ?: app.sessions).load(sessionId) }
+                    val store = lesson?.store ?: app.sessions
+                    val (saved, title) = withContext(Dispatchers.IO) { store.load(sessionId) to store.sessionTitle(sessionId) }
+                    views.findViewById<TextView>(R.id.plan_title).text = title
                     val updates = (lesson?.runtime ?: app.runtime).state.map { active ->
                         val session = active?.takeIf { it.id == sessionId } ?: saved
                         session?.plan to (session?.nativeRecord?.state()?.let { it.current to it.visited }
@@ -85,45 +87,87 @@ class SessionPlanFragment : ToolbarFragment(R.layout.fragment_shell) {
                     }
                     updates.distinctUntilChanged()
                         .collect { (plan, position) ->
-                            list.removeAllViews()
-                            if (plan == null) paragraph(views.context.getString(R.string.plan_missing))
-                            else {
-                                val diagram = TextView(inflater.context).apply {
-                                    setTextAppearance(R.style.TextAppearance_Harness_Prose)
-                                }
-                                list.addView(diagram)
-                                lessonMarkdown(inflater.context).setMarkdown(
-                                    diagram,
-                                    plan.progressDiagramMarkdown(inflater.context, position)
-                                )
-                                val (current, visited) = position
-                                plan.nodes.forEach { node ->
-                                    val status = views.context.getString(
-                                        when {
-                                            node.id == current -> R.string.plan_current; node.id in visited -> R.string.plan_visited; else -> R.string.plan_upcoming
-                                        }
-                                    )
-                                    val requires = plan.edges.filter { it.second == node.id }
-                                        .map { edge -> plan.nodes.first { it.id == edge.first }.title }
-                                    paragraph(
-                                        "${node.title}\n$status\n${node.summary}\n" + if (requires.isEmpty()) views.context.getString(
-                                            R.string.plan_foundation
-                                        ) else views.context.getString(
-                                            R.string.plan_requires,
-                                            requires.joinToString(", ")
-                                        )
-                                    )
-                                }
-                            }
+                            render(views, plan, position)
                         }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
-                    paragraph(views.context.getString(R.string.runtime_storage_error))
+                    status.setText(R.string.runtime_storage_error)
                 }
             }
         }
         return views
+    }
+
+    private fun render(views: View, plan: StudyPlan?, position: Pair<String?, Set<String>>) {
+        val list = views.findViewById<LinearLayout>(R.id.plan_nodes)
+        val status = views.findViewById<TextView>(R.id.plan_status)
+        val progress = views.findViewById<ProgressBar>(R.id.plan_progress)
+        val graph = views.findViewById<View>(R.id.plan_graph)
+        list.removeAllViews()
+        progress.visibility = if (plan == null) View.GONE else View.VISIBLE
+        graph.visibility = progress.visibility
+        if (plan == null) {
+            status.setText(R.string.plan_missing)
+            return
+        }
+        val (current, visited) = position
+        val nodes = plan.nodes.associateBy { it.id }
+        val order = validateDag(nodes.keys, plan.edges)
+        val requires = plan.edges.groupBy({ it.second }, { it.first })
+        val linear = order.zipWithNext().all { (a, b) -> requires[b] == listOf(a) }
+        val count = order.count { it == current || it in visited }
+        status.text = getString(R.string.plan_progress, count, order.size)
+        progress.max = order.size
+        progress.progress = count
+        val inflater = LayoutInflater.from(views.context)
+        order.forEachIndexed { index, id ->
+            val node = nodes.getValue(id)
+            val row = inflater.inflate(R.layout.item_plan_step, list, false)
+            val stepStatus = when {
+                id == current -> R.string.plan_current
+                id in visited -> R.string.plan_visited
+                else -> R.string.plan_upcoming
+            }
+            row.findViewById<TextView>(R.id.step_marker).apply {
+                text = (index + 1).toString()
+                if (id == current) {
+                    backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.foreground))
+                    setTextColor(context.getColor(R.color.background))
+                } else if (id in visited) {
+                    backgroundTintList = ColorStateList.valueOf(context.getColor(R.color.selected_surface))
+                    setTextColor(context.getColor(R.color.foreground))
+                }
+            }
+            if (!linear || index == order.lastIndex) row.findViewById<View>(R.id.step_connector).visibility = View.GONE
+            row.findViewById<TextView>(R.id.step_details).text = SpannableStringBuilder().apply {
+                val flags = Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                append(if (linear) node.title else getString(R.string.plan_dependencies, index + 1, node.title))
+                val titleLength = length
+                if (id == current) setSpan(StyleSpan(Typeface.BOLD), 0, length, flags)
+                append("\n").append(getString(stepStatus))
+                if (node.summary.isNotBlank()) append("\n").append(node.summary)
+                val parents = requires[id].orEmpty()
+                if (!linear && parents.isNotEmpty()) {
+                    val names = parents.joinToString("; ") {
+                        getString(R.string.plan_dependencies, order.indexOf(it) + 1, nodes.getValue(it).title)
+                    }
+                    append("\n").append(getString(R.string.plan_requires, names))
+                }
+                setSpan(ForegroundColorSpan(views.context.getColor(R.color.muted_foreground)),
+                    titleLength + 1, length, flags)
+            }
+            list.addView(row)
+        }
+        graph.setOnClickListener {
+            val source = plan.progressDiagramMarkdown(views.context, position)
+                .removePrefix("```mermaid\n").removeSuffix("```")
+            Nav.go(activity, DiagramFragment::class.java, Bundle().apply {
+                putString("kind", "mermaid")
+                putString("source", source)
+                putString("label", getString(R.string.learning_plan))
+            })
+        }
     }
 
     override fun onDestroyView() {

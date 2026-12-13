@@ -28,21 +28,24 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="@dimen/space_16"
-        android:layout_marginBottom="@dimen/space_16"
-        android:background="@drawable/input_background"
-        android:orientation="vertical"
-        android:padding="@dimen/space_12">
+        android:layout_marginBottom="@dimen/space_8"
+        android:background="@drawable/composer_background"
+        android:baselineAligned="false"
+        android:gravity="bottom"
+        android:orientation="horizontal"
+        android:padding="@dimen/space_8">
 
         <EditText
             android:id="@+id/side_composer"
+            style="@style/Widget.Harness.Input"
             android:enabled="false"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
+            android:layout_weight="1"
             android:layout_height="wrap_content"
             android:background="@android:color/transparent"
-            android:gravity="top|start"
+            android:gravity="center_vertical|start"
             android:hint="@string/side_hint"
             android:inputType="textCapSentences|textMultiLine"
-            android:imeOptions="flagNoExtractUi"
             android:maxLength="4000"
             android:minLines="1"
             android:maxLines="4"
@@ -51,10 +54,12 @@
         <Button
             android:id="@+id/side_send"
             android:enabled="false"
-            style="@style/Widget.Harness.Button"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="end"
-            android:text="@string/runtime_send" />
+            style="@style/Widget.Harness.Button.Icon"
+            android:layout_width="@dimen/touch_target"
+            android:layout_height="@dimen/touch_target"
+            android:background="@drawable/button_icon_primary"
+            android:drawableTint="@color/primary_foreground"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp" />
     </LinearLayout>
 </LinearLayout>

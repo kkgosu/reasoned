@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:id="@+id/graph_fit" android:title="@string/graph_fit" />
+    <item android:id="@+id/graph_fit" android:icon="@drawable/ic_fit" android:showAsAction="ifRoom" android:title="@string/graph_fit" />
     <item android:id="@+id/graph_zoom_in" android:title="@string/graph_zoom_in" />
     <item android:id="@+id/graph_zoom_out" android:title="@string/graph_zoom_out" />
     <item android:id="@+id/graph_stop_update" android:title="@string/knowledge_stop" />

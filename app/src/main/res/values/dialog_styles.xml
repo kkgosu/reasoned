@@ -5,7 +5,7 @@
         <item name="android:windowBackground">@drawable/dialog_background</item>
         <item name="android:dialogPreferredPadding">@dimen/space_24</item>
         <item name="android:windowTitleStyle">@style/Widget.Harness.DialogTitle</item>
-        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textViewStyle">@style/Widget.Harness.TextView</item>
         <item name="android:textColorPrimary">@color/foreground</item>
         <item name="android:textColorSecondary">@color/muted_foreground</item>
         <item name="android:colorAccent">@color/foreground</item>
@@ -15,8 +15,9 @@
         <item name="android:buttonStyle">@style/Widget.Harness.DialogButton</item>
     </style>
     <style name="Widget.Harness.DialogTitle" parent="android:Widget.TextView">
-        <item name="android:fontFamily">sans-serif</item>
-        <item name="android:textSize">24sp</item>
+        <item name="android:fontFamily">@font/prose</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textSize">@dimen/text_20</item>
         <item name="android:textColor">@color/foreground</item>
         <item name="android:singleLine">false</item>
         <item name="android:minHeight">38dp</item>
@@ -27,8 +28,9 @@
         <item name="android:paddingHorizontal">@dimen/space_16</item>
     </style>
     <style name="Widget.Harness.DialogButton" parent="android:Widget.Material.Button.Borderless">
-        <item name="android:fontFamily">sans-serif-medium</item>
-        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">@font/prose</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textSize">@dimen/text_15</item>
         <item name="android:textAllCaps">false</item>
         <item name="android:textColor">@color/foreground</item>
         <item name="android:minHeight">@dimen/touch_target</item>

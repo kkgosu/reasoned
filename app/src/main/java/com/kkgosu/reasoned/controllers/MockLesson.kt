@@ -136,7 +136,7 @@ internal class MockLesson(private val app: ReasonedApplication, saved: Bundle? =
     private fun text(id: Int) = app.getString(id)
 
     companion object {
-        private const val FIXTURE = "native-sample-probe-plan-teach-v6"
+        private const val FIXTURE = "native-sample-probe-plan-teach-v9"
         private const val MODEL = "sample-offline"
         private fun message(text: String) = JSONObject().put("type", "message").put("role", "assistant").put("status", "completed")
             .put("content", JSONArray().put(JSONObject().put("type", "output_text").put("text", text)))
@@ -167,6 +167,8 @@ internal class MockLesson(private val app: ReasonedApplication, saved: Bundle? =
             """.trimIndent(),
             """
                 ### Lists, quotes and links
+                - Compare `slope(x)` with ${'$'}2x${'$'} in this offline example.
+                  - At **x = 3**, the slope is `6`. Check where the second line starts on a narrow screen.
                 - Plain item with **emphasis**.
                 - Second item with `inline code`.
                   - Nested item with *italic text*.
@@ -225,6 +227,15 @@ internal class MockLesson(private val app: ReasonedApplication, saved: Bundle? =
                     Indented code: **literal**, ${'$'}x${'$'}
             """.trimIndent(),
             """
+                ### Diagram preview
+                Offline test: open the tall figure to inspect the steps.
+
+                ```mermaid Four steps in a study session
+                flowchart TD
+                    A[Read] --> B[Predict] --> C[Check] --> D[Reflect]
+                ```
+            """.trimIndent(),
+            """
                 ### Inline math: baselines and surrounding punctuation
                 Before ${'$'}x^2${'$'}, after. Кириллица рядом с ${'$'}\alpha + \beta${'$'}.
 
@@ -232,6 +243,19 @@ internal class MockLesson(private val app: ReasonedApplication, saved: Bundle? =
 
                 **Bold prose** with ${'$'}A=(130,140)${'$'}: text continues on the same baseline.
                 Plain currency is not a formula: ${'$'}5.
+            """.trimIndent(),
+            """
+                ### Mixed math and display overflow
+                After ${'$'}x=1${'$'}, integrate:
+
+                ${'$'}${'$'}
+                \int_0^1 x^2\,dx = \frac{1}{3}
+                ${'$'}${'$'}
+                ${'$'}${'$'}
+                (a+b)^6=a^6+6a^5b+15a^4b^2+20a^3b^3+15a^2b^4+6ab^5+b^6
+                ${'$'}${'$'}
+
+                Select this sentence after the two display equations.
             """.trimIndent(),
             """
                 ### Display math: fractions, sums, matrices and multiple lines

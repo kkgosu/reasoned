@@ -71,6 +71,11 @@ internal class SessionStore(context: Context, name: String? = "sessions.db") :
     }
 
     @Synchronized
+    fun sessionTitle(id: String): String? = readableDatabase.rawQuery(
+        "SELECT coalesce(nullif(title,''),goal) FROM sessions WHERE id=? AND deleted=0", arrayOf(id)
+    ).use { if (it.moveToFirst()) it.getString(0) else null }
+
+    @Synchronized
     fun rename(id: String, title: String) {
         val name = title.trim()
         require(name.length in 1..2000 && name.none { it.isISOControl() })

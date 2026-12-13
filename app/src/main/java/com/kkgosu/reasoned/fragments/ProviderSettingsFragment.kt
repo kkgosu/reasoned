@@ -23,6 +23,7 @@ import com.kkgosu.reasoned.api.Providers
 import com.kkgosu.reasoned.api.WireProvider
 import com.kkgosu.reasoned.model.ChatGptStatus
 import com.kkgosu.reasoned.ui.ChoiceBottomSheet
+import com.kkgosu.reasoned.ui.adapters.rowLabel
 import com.kkgosu.reasoned.ui.adapters.TextListAdapter
 import com.kkgosu.reasoned.ui.text.runtimeError
 import kotlinx.coroutines.CancellationException
@@ -107,11 +108,12 @@ class ProviderSettingsFragment : ToolbarFragment(R.layout.fragment_shell) {
             val value = key.text.toString().trim()
             val config = runCatching { app.providerConfig(connection) }
             if (config.isFailure) {
-                views.findViewById<TextView>(R.id.runtime_setup_status).setText(
-                    views.context.runtimeError(
+                views.findViewById<TextView>(R.id.runtime_setup_status).apply {
+                    visibility = View.VISIBLE
+                    text = context.runtimeError(
                         (config.exceptionOrNull() as? ProviderFailure)?.reason ?: "provider_unavailable"
                     )
-                )
+                }
                 return@setOnClickListener
             }
             val provider = config.getOrNull()
@@ -132,7 +134,7 @@ class ProviderSettingsFragment : ToolbarFragment(R.layout.fragment_shell) {
                     app.modelCatalog.forget(connection)
                 }
                 key.text.clear()
-                status(if (value.isEmpty()) R.string.runtime_key_absent else R.string.runtime_key_saved)
+                updateKeyStatus()
                 render(views)
             }
         }
@@ -146,7 +148,7 @@ class ProviderSettingsFragment : ToolbarFragment(R.layout.fragment_shell) {
                     app.modelCatalog.forget(connection)
                 }
                 key.text.clear()
-                status(R.string.runtime_key_absent)
+                updateKeyStatus()
                 render(views)
             }
         }
@@ -178,7 +180,7 @@ class ProviderSettingsFragment : ToolbarFragment(R.layout.fragment_shell) {
                 app.runtime.stop().join()
                 withContext(Dispatchers.IO) { app.searchCredentials.save(value) }
                 searchKey.text.clear()
-                status(R.string.research_key_saved)
+                views.findViewById<TextView>(R.id.research_key_status).setText(R.string.research_key_saved)
                 render(views)
             }
         }
@@ -187,7 +189,7 @@ class ProviderSettingsFragment : ToolbarFragment(R.layout.fragment_shell) {
                 app.runtime.stop().join()
                 withContext(Dispatchers.IO) { app.searchCredentials.forget() }
                 searchKey.text.clear()
-                status(R.string.research_key_absent)
+                views.findViewById<TextView>(R.id.research_key_status).setText(R.string.research_key_absent)
                 render(views)
             }
         }
@@ -201,6 +203,8 @@ class ProviderSettingsFragment : ToolbarFragment(R.layout.fragment_shell) {
         if (Connections.isPlan(next) && next.isBlank()) return
         pendingPlan = false
         connection = next
+        status(0)
+        updateKeyStatus()
         // A key typed for the previous provider must never be submitted for the next one. Saving
         // an endpoint that keeps the same server is not a provider switch, so its typed key stays.
         if (clearKey) pageView?.findViewById<EditText>(R.id.runtime_key)?.text?.clear()
@@ -228,16 +232,32 @@ class ProviderSettingsFragment : ToolbarFragment(R.layout.fragment_shell) {
         }
     }
 
-    private fun chooseProvider() {
-        val accounts = app.chatGpt.state.value.accounts
-        val entries = mutableListOf<Pair<String, String>>()
-        entries += (accounts.firstOrNull { it.id == app.chatGpt.state.value.active }?.id
-            ?: accounts.firstOrNull()?.id).orEmpty() to content.context.getString(R.string.chatgpt_use_plan)
-        Providers.all().forEach { entries += Connections.key(it.id) to it.label }
-        entries += (app.customConnection() ?: Connections.key(Connections.CUSTOM)) to
-                content.context.getString(R.string.provider_custom)
+    private fun chooseProvider() = action {
+        val views = pageView ?: return@action
+        val context = views.context
+        val state = app.chatGpt.state.value
+        val plan = state.accounts.firstOrNull { it.id == state.active } ?: state.accounts.firstOrNull()
+        val custom = app.customConnection()
+        val entries = mutableListOf<Pair<String, CharSequence>>()
+        entries += plan?.id.orEmpty() to context.rowLabel(
+            getString(R.string.chatgpt_use_plan),
+            if (plan?.connected == true && plan.plan) getString(R.string.provider_account_connected) else ""
+        )
+        entries += (custom ?: Connections.key(Connections.CUSTOM)) to
+            if (custom == null) getString(R.string.provider_custom) else app.providerLabel(custom)
+        val providers = Providers.all()
+        val saved = withContext(Dispatchers.IO) {
+            providers.filter { app.credentialStore(it.credentialId).hasSavedKey() }.mapTo(hashSetOf()) { it.id }
+        }
+        if (pageView !== views || dialog?.isShowing == true) return@action
+        for (provider in providers.sortedByDescending { it.id in saved }) {
+            entries += Connections.key(provider.id) to context.rowLabel(
+                provider.label,
+                if (provider.id in saved) getString(R.string.provider_key_present) else ""
+            )
+        }
         dialog = ChoiceBottomSheet(
-            content.context, R.string.provider_choose, entries.map { it.second },
+            context, R.string.provider_choose, entries.map { it.second },
             entries.indexOfFirst { it.first.isNotEmpty() && it.first == connection },
             onConfirm = { index ->
                 val picked = entries[index].first
@@ -262,7 +282,7 @@ class ProviderSettingsFragment : ToolbarFragment(R.layout.fragment_shell) {
                 val models = app.models(target, refresh)
                 if (pageView !== views || connection != target) return@launch
                 dialog = ChoiceBottomSheet(
-                    views.context, R.string.runtime_model, models.map { it.second },
+                    views.context, R.string.runtime_model, models.map { views.context.rowLabel(it.second, it.first) },
                     models.indexOfFirst { it.first == selected },
                     onConfirm = { index -> saveModel(target, models[index].first) },
                     onRefresh = { chooseModel(refresh = true) },
@@ -284,14 +304,15 @@ class ProviderSettingsFragment : ToolbarFragment(R.layout.fragment_shell) {
     }
 
     private fun manualModel(error: Exception? = null) {
-        val input = EditText(content.context).apply {
+        val body = layoutInflater.inflate(R.layout.dialog_session_name, null)
+        val input = body.findViewById<EditText>(R.id.session_name).apply {
             inputType = InputType.TYPE_CLASS_TEXT
             setSingleLine(true)
             hint = context.getString(R.string.runtime_model_hint)
             setText(app.savedModel(connection))
         }
         val builder = AlertDialog.Builder(input.context).setTitle(R.string.provider_model_manual)
-            .setView(input)
+            .setView(body)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 val value = input.text.toString().trim()
                 if (!WireProvider.MODEL_ID.matches(value) || value.startsWith("sk-"))
@@ -337,8 +358,25 @@ class ProviderSettingsFragment : ToolbarFragment(R.layout.fragment_shell) {
         }
     }
 
+    private fun updateKeyStatus() {
+        val label = pageView?.findViewById<TextView>(R.id.runtime_key_status) ?: return
+        val target = connection
+        label.visibility = View.GONE
+        if (Connections.isPlan(target)) return
+        val provider = runCatching { app.providerConfig(target) }.getOrNull() ?: return
+        if (provider.keyless) return
+        action {
+            val saved = withContext(Dispatchers.IO) { app.credentialStore(provider.credentialId).hasSavedKey() }
+            if (connection == target) {
+                label.setText(if (saved) R.string.runtime_key_saved else R.string.runtime_key_absent)
+                label.visibility = View.VISIBLE
+            }
+        }
+    }
+
     private fun status(resource: Int) {
         pageView?.findViewById<TextView>(R.id.runtime_setup_status)?.apply {
+            visibility = if (resource == 0) View.GONE else View.VISIBLE
             text = if (resource == 0) "" else context.getText(resource)
         }
     }
@@ -435,8 +473,7 @@ class ProviderSettingsFragment : ToolbarFragment(R.layout.fragment_shell) {
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (_: Exception) {
-                        views.findViewById<TextView>(R.id.runtime_setup_status)
-                            .setText(R.string.runtime_storage_error)
+                        status(R.string.runtime_storage_error)
                     }
                 }
             }
@@ -444,12 +481,7 @@ class ProviderSettingsFragment : ToolbarFragment(R.layout.fragment_shell) {
         action {
             app.chatGpt.reload()
             render(views)
-            status(
-                if (withContext(Dispatchers.IO) {
-                        runCatching { app.providerConfig(connection) }.getOrNull()
-                            ?.let { app.credentialStore(it.credentialId).hasSavedKey() } == true
-                    }) R.string.runtime_key_saved else R.string.runtime_key_absent
-            )
+            updateKeyStatus()
             views.findViewById<TextView>(R.id.research_key_status)
                 .setText(if (withContext(Dispatchers.IO) { app.searchCredentials.hasSavedKey() }) R.string.research_key_saved else R.string.research_key_absent)
         }

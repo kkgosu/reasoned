@@ -96,7 +96,7 @@ internal class LessonFilePicker(
         if (root.isLaidOut && ValueAnimator.areAnimatorsEnabled()) TransitionManager.beginDelayedTransition(root,
             AutoTransition().setDuration(root.resources.getInteger(R.integer.motion_short_ms).toLong()))
         actions.visibility = if (open) View.VISIBLE else View.GONE
-        add.setImageResource(if (open) R.drawable.ic_close else R.drawable.ic_add)
+        add.setImageResource(if (open) R.drawable.ic_close else R.drawable.ic_attach)
         add.contentDescription = root.context.getString(if (open) R.string.attachment_close else R.string.attachment_add)
         add.tooltipText = add.contentDescription
         changed()

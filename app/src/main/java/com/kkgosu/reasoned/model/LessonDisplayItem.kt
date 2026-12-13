@@ -44,7 +44,7 @@ sealed class LessonDisplayItem(open val id: Long) {
         val descriptions: List<String> = emptyList(),
     ) : LessonDisplayItem(id)
 
-    enum class Role { TITLE, PROSE, LEARNER, QUESTION, THINKING, FIGURE, RESEARCH, PLAN, ASSESSMENT, PRACTICE }
+    enum class Role { TITLE, PROSE, LEARNER, QUESTION, THINKING, FIGURE, RESEARCH, PLAN, ASSESSMENT, PRACTICE, SIDE_USER, SIDE_HELPER }
 
     fun save(): Bundle = Bundle().apply {
         putLong("id", id)

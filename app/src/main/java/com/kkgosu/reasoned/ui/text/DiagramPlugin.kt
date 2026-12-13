@@ -4,12 +4,15 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Bitmap
+import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Bundle
+import android.text.Layout
 import android.text.Spanned
 import android.text.TextPaint
 import android.text.method.LinkMovementMethod
+import android.text.style.AlignmentSpan
 import android.text.style.ClickableSpan
 import android.util.LruCache
 import android.view.GestureDetector
@@ -43,6 +46,15 @@ import java.util.IdentityHashMap
 /** Keep the native document renderer; only mermaid/svg fences become static image spans. */
 internal class DiagramPlugin(private val context: Context) : AbstractMarkwonPlugin() {
     private val renderer = DiagramRenderer(context)
+    private val previewSize = object : ImageSizeResolverDef() {
+        private val maxHeight = context.resources.getDimensionPixelSize(R.dimen.diagram_preview_height)
+        override fun resolveImageSize(drawable: AsyncDrawable): Rect {
+            val size = super.resolveImageSize(drawable)
+            if (size.height() <= maxHeight) return size
+            val width = (size.width() * maxHeight.toFloat() / size.height()).toInt().coerceAtLeast(1)
+            return Rect(0, 0, width, maxHeight)
+        }
+    }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val jobs = IdentityHashMap<AsyncDrawable, Job>()
 
@@ -116,8 +128,9 @@ internal class DiagramPlugin(private val context: Context) : AbstractMarkwonPlug
                     ).toString().trim()
                 }.take(160)
                     .ifBlank { context.getString(if (kind == "mermaid") R.string.diagram_mermaid else R.string.diagram_svg) }
-                val drawable = AsyncDrawable("$kind\n$source", loader, ImageSizeResolverDef(), null)
+                val drawable = AsyncDrawable("$kind\n$source", loader, previewSize, null)
                 visitor.builder().append(label)
+                visitor.setSpans(start, AlignmentSpan.Standard(Layout.Alignment.ALIGN_CENTER))
                 visitor.setSpans(
                     start,
                     AsyncDrawableSpan(

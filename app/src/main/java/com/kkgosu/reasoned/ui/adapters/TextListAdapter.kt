@@ -1,6 +1,9 @@
 package com.kkgosu.reasoned.ui.adapters
 
 import android.content.Context
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.TextAppearanceSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -10,6 +13,13 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.kkgosu.reasoned.R
 import me.grishka.appkit.views.UsableRecyclerView
+
+internal fun Context.rowLabel(title: String, detail: String): CharSequence {
+    if (detail.isBlank() || detail == title) return title
+    return SpannableStringBuilder(title).append("\n").append(
+        detail, TextAppearanceSpan(this, R.style.TextAppearance_Harness_Meta), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+    )
+}
 
 /** Text rows shared by the drawer, graph search and choice dialogs. */
 class TextListAdapter<T>(
@@ -40,7 +50,8 @@ class TextListAdapter<T>(
         Holder(LayoutInflater.from(parent.context).inflate(layout, parent, false))
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
-        holder.text.text = items[position].toString()
+        val item = items[position]
+        holder.text.text = item as? CharSequence ?: item.toString()
         holder.itemView.isActivated = isChecked(position)
         (holder.text as? CheckedTextView)?.isChecked = isChecked(position)
     }

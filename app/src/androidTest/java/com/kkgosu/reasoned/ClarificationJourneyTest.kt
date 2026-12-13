@@ -12,6 +12,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.kkgosu.reasoned.fragments.RuntimeSessionFragment
 import com.kkgosu.reasoned.model.LessonDisplayItem.Role
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,7 +49,17 @@ class ClarificationJourneyTest {
                 val holder = activity.findViewById<RecyclerView>(R.id.lesson_list).findViewHolderForAdapterPosition(position)!!
                 holder.itemView.findViewById<View>(R.id.side_clarify).performClick()
             }
-            settle()
+            runBlocking {
+                withTimeout(5000) {
+                    var ready = false
+                    while (!ready) {
+                        scenario.onActivity { activity ->
+                            ready = activity.findViewById<EditText>(R.id.side_composer)?.isShown == true
+                        }
+                        if (!ready) delay(20)
+                    }
+                }
+            }
             assertEquals(calls, lesson.requests) // Merely opening never asks a provider.
             scenario.onActivity { activity ->
                 activity.findViewById<EditText>(R.id.side_composer).setText("What does local rate mean?")

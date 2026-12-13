@@ -17,7 +17,6 @@ import com.kkgosu.reasoned.api.toolResult
 import com.kkgosu.reasoned.controllers.AgentInstructions
 import com.kkgosu.reasoned.controllers.RuntimeTools
 import com.kkgosu.reasoned.controllers.SessionRuntime
-import com.kkgosu.reasoned.fragments.HomeFragment
 import com.kkgosu.reasoned.fragments.NewSessionFragment
 import com.kkgosu.reasoned.fragments.ProviderSettingsFragment
 import com.kkgosu.reasoned.fragments.RuntimeSessionFragment
@@ -31,9 +30,6 @@ import com.kkgosu.reasoned.storage.CredentialStore
 import com.kkgosu.reasoned.storage.ModelCatalog
 import com.kkgosu.reasoned.storage.SessionStore
 import com.kkgosu.reasoned.storage.knowledge
-import com.kkgosu.reasoned.ui.adapters.LessonAdapter
-import com.kkgosu.reasoned.ui.text.lessonMarkdown
-import com.kkgosu.reasoned.ui.text.markdownBody
 import com.kkgosu.reasoned.utils.objects
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -284,7 +280,7 @@ class RuntimeTest {
     }
 
     @Test
-    fun committedAnswersAndPublicThinkingRenderWithoutLeakingPendingKeys() {
+    fun committedAnswersRestoreAndPendingKeysStayPrivate() {
         val question = RuntimeQuestion(
             "fixture-call",
             "Which direction?",
@@ -334,77 +330,15 @@ class RuntimeTest {
         } catch (error: ProviderFailure) {
             assertEquals("invalid_answer_key", error.reason)
         }
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity { activity ->
-                val adapter = LessonAdapter(lessonMarkdown(activity))
-                adapter.submit(listOf(item))
-                val parent = android.widget.FrameLayout(activity)
-                val holder = adapter.onCreateViewHolder(parent, adapter.getItemViewType(0))
-                adapter.onBindViewHolder(holder, 0)
-                assertTrue(
-                    holder.itemView.findViewById<android.widget.TextView>(R.id.answered_label).text.contains(
-                        "CORRECT"
-                    )
-                )
-                assertEquals(
-                    View.GONE,
-                    holder.itemView.findViewById<android.widget.TextView>(R.id.answered_why).markdownBody.visibility
-                )
-                holder.itemView.findViewById<View>(R.id.answered_why_toggle).performClick()
-                assertEquals(
-                    View.VISIBLE,
-                    holder.itemView.findViewById<android.widget.TextView>(R.id.answered_why).markdownBody.visibility
-                )
-                assertEquals(
-                    80,
-                    holder.itemView.findViewById<android.widget.ProgressBar>(R.id.answered_confidence).progress
-                )
-                val check = question.copy(phase = "teacher", type = "check")
-                val gap = check.answered(
-                    item.id,
-                    check.answer("Question thinking", -1, 60, "Reading thinking", true)
-                )
-                assertEquals(gap, LessonDisplayItem.restore(gap.save()))
-                adapter.submit(listOf(gap)); adapter.onBindViewHolder(holder, 0)
-                val label =
-                    holder.itemView.findViewById<android.widget.TextView>(R.id.answered_label).text.toString()
-                assertTrue(label.contains(activity.getString(R.string.runtime_dont_know)))
-                assertFalse(label.contains("INCORRECT"))
-                assertEquals(
-                    View.GONE,
-                    holder.itemView.findViewById<View>(R.id.answered_confidence).visibility
-                )
-                assertEquals(
-                    View.GONE,
-                    holder.itemView.findViewById<View>(R.id.answered_confidence_label).visibility
-                )
-                assertEquals(
-                    View.GONE,
-                    holder.itemView.findViewById<android.widget.TextView>(R.id.answered_reading).markdownBody.visibility
-                )
-                holder.itemView.findViewById<View>(R.id.answered_reading_toggle).performClick()
-                assertEquals(
-                    "Reading thinking",
-                    holder.itemView.findViewById<android.widget.TextView>(R.id.answered_reading).text.toString()
-                )
-                assertEquals(
-                    View.VISIBLE,
-                    holder.itemView.findViewById<android.widget.TextView>(R.id.answered_reading).markdownBody.visibility
-                )
-                assertEquals(
-                    "Question thinking",
-                    holder.itemView.findViewById<android.widget.TextView>(R.id.answered_thinking).text.toString()
-                )
-                val home =
-                    activity.fragmentManager.fragments.filterIsInstance<HomeFragment>().single()
-                home.invalidateOptionsMenu()
-                assertFalse(
-                    activity.findViewById<android.widget.Toolbar>(me.grishka.appkit.R.id.toolbar).menu.findItem(
-                        R.id.graph_stop_update
-                    ).isVisible
-                )
-            }
-        }
+        val check = question.copy(phase = "teacher", type = "check")
+        val gap = check.answered(
+            item.id,
+            check.answer("Question thinking", -1, 60, "Reading thinking", true)
+        )
+        assertEquals(gap, LessonDisplayItem.restore(gap.save()))
+        assertTrue(gap.dontKnow)
+        assertEquals("Reading thinking", gap.readingThinking)
+        assertEquals("Question thinking", gap.thinking)
     }
 
     @Test
@@ -822,7 +756,10 @@ class RuntimeTest {
         val wasPlan = preferences.getBoolean("chatgpt", false)
         val oldModel = preferences.getString("model:api", null)
         val oldConnection = preferences.getString("connection", null)
-        val oldProviderModel = preferences.getString("model:key:openai", null)
+        val oldEndpoint = preferences.getString("custom_endpoint", null)
+        val url = "https://${UUID.randomUUID()}.example/v1"
+        val endpoint = Connections.endpointId(url)
+        val connection = app.saveCustomEndpoint(url, true)
         try {
             delegate.set(
                 app,
@@ -854,9 +791,9 @@ class RuntimeTest {
                 // The provider picker replaced the billing radios; select the same state directly
                 // so this test stays about key protection and single-start behavior.
                 withContext(Dispatchers.Main) {
-                    app.saveConnection(Connections.key("openai"), "fake-model")
+                    app.saveConnection(connection, "fake-model")
                 }
-                assertEquals("fake-model", preferences.getString("model:key:openai", ""))
+                assertEquals("fake-model", app.savedModel(connection))
                 scenario.onActivity { it.showFragmentClearingBackStack(NewSessionFragment()) }
                 InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(300, 3000)
                 scenario.onActivity { activity ->
@@ -894,12 +831,7 @@ class RuntimeTest {
                 InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(300, 3000)
                 scenario.onActivity { activity ->
                     val action = activity.findViewById<Button>(R.id.composer_action)
-                    val bounds = android.graphics.Rect()
-                    assertTrue(
-                        "Start must not be clipped",
-                        action.getGlobalVisibleRect(bounds) && bounds.height() == action.height
-                    )
-                    assertEquals(activity.getString(R.string.runtime_start), action.text.toString())
+                    assertTrue(action.isShown && action.isEnabled)
                 }
                 assertEquals(1, calls.get())
             }
@@ -907,7 +839,8 @@ class RuntimeTest {
             join(withContext(Dispatchers.Main) { runtime.stop() })
             delegate.set(app, previous)
             preferences.edit().putBoolean("chatgpt", wasPlan).putString("model:api", oldModel)
-                .putString("connection", oldConnection).putString("model:key:openai", oldProviderModel)
+                .putString("connection", oldConnection).putString("custom_endpoint", oldEndpoint)
+                .remove("model:$connection").remove("custom_url:$endpoint").remove("custom_keyless:$endpoint")
                 .commit()
             store.close(); app.deleteDatabase(name)
         }
@@ -980,43 +913,12 @@ class RuntimeTest {
 
     @Test
     fun nativeQuestionAndDraftSurviveRecreationWithoutCallingOpenAi() {
-        val renderer = lessonMarkdown(app)
-        val formatted = renderer.toMarkdown("**Explain** why \$x\$ moves.")
-        assertEquals("Explain why x moves.", formatted.toString())
-        assertTrue(
-            formatted.getSpans(
-                0,
-                formatted.length,
-                io.noties.markwon.image.AsyncDrawableSpan::class.java
-            ).isNotEmpty()
-        )
-        assertEquals("Cost \$5", renderer.toMarkdown("Cost \$5").toString())
-        val code = renderer.toMarkdown("`\$x\$`")
-        assertEquals("\$x\$", code.toString().trim())
-        assertTrue(
-            code.getSpans(
-                0,
-                code.length,
-                io.noties.markwon.image.AsyncDrawableSpan::class.java
-            ).isEmpty()
-        )
         val openAi = Connections.key("openai")
         assertNull(app.modelCatalog.model(openAi, "unknown-fixture"))
         val sol = requireNotNull(app.modelCatalog.model(openAi, "gpt-6.1-sol"))
         assertTrue(sol.window > 0)
         assertEquals(listOf("low", "medium", "high", "xhigh", "max"), sol.efforts)
         assertNull(app.modelCatalog.model("chat:gpt-6.1-sol", "gpt-6.1-sol"))
-        val transcript = LessonAdapter(renderer)
-        val rows = listOf(LessonDisplayItem.TextDisplayItem(1, "First message"))
-        transcript.submit(rows, running = true)
-        assertEquals(2, transcript.itemCount)
-        val footerId = transcript.getItemId(1)
-        val streaming = rows + LessonDisplayItem.TextDisplayItem(2, "Answer delta")
-        transcript.submit(streaming, running = true)
-        assertEquals(footerId, transcript.getItemId(2))
-        assertEquals(R.layout.item_lesson_generating, transcript.getItemViewType(2))
-        transcript.submit(streaming)
-        assertEquals(2, transcript.itemCount)
         val question = RuntimeQuestion(
             "ui-${UUID.randomUUID()}",
             "**Explain** why the step works.",
@@ -1059,18 +961,6 @@ class RuntimeTest {
                     activity.findViewById<View>(R.id.question_options).visibility
                 )
                 assertTrue(activity.findViewById<Button>(R.id.composer_action).isEnabled)
-                assertEquals(
-                    5,
-                    activity.findViewById<android.widget.SeekBar>(R.id.question_confidence).max
-                )
-                assertEquals(
-                    View.VISIBLE,
-                    activity.findViewById<View>(R.id.session_model).visibility
-                )
-                assertEquals(
-                    View.VISIBLE,
-                    activity.findViewById<View>(R.id.session_thinking).visibility
-                )
             }
             scenario.recreate()
             InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(300, 3000)

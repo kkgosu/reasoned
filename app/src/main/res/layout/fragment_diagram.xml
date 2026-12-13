@@ -11,6 +11,7 @@
         android:layout_height="wrap_content"
         android:accessibilityLiveRegion="polite"
         android:padding="@dimen/space_16"
+        android:gravity="center"
         android:text="@string/diagram_loading"
         android:textAppearance="@style/TextAppearance.Harness.Meta" />
 

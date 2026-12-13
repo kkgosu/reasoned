@@ -1,12 +1,13 @@
 <resources>
-    <string name="graph_search">Search propositions…</string>
+    <string name="graph_search">Search concepts…</string>
     <string name="graph_browse">Browse</string>
     <string name="graph_sessions">Sessions</string>
     <string name="graph_no_sessions">No sessions recorded.</string>
-    <string name="graph_loading">Arranging sample knowledge…</string>
+    <string name="graph_loading">Loading knowledge graph…</string>
     <string name="graph_zoom_out">Zoom out</string>
     <string name="graph_zoom_in">Zoom in</string>
-    <string name="graph_fit">Fit</string>
+    <string name="graph_fit">Fit graph</string>
+    <string name="home_recent">Continue: %1$s</string>
     <string name="graph_inspect">Open %1$s</string>
     <string name="graph_no_matches">No matching propositions.</string>
     <string name="graph_search_clear">Clear search</string>

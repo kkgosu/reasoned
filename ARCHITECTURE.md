@@ -228,10 +228,11 @@ continue teaching without another barrier. Rewrites replace structure, not a com
 Current/visited positions derive only from tagged question calls and are never mastery assessments.
 Each accepted `plan_init` also appends a persisted PLAN row with a Mermaid diagram generated from
 its validated nodes/edges, not from optional model prose. Labels are escaped and node IDs are
-app-generated; PLAN rows are not teaching evidence. The native Learning plan page renders the same
-structure (including older saved plans) and keeps the textual dependency list as an accessible
-fallback. The plan page observes the active session's plan/position changes without starting work;
-its Mermaid preview adds presentation-only current/visited/upcoming styles. Saved PLAN rows remain
+app-generated; PLAN rows are not teaching evidence. The native Learning plan page uses DAG
+validation order to show a timeline for chains and explicit prerequisites for branching routes.
+It counts unique visits including the current step, not completed tasks. It observes position
+changes without starting work. The separate offline graph viewer adds presentation-only
+current/visited/upcoming styles when opened. Saved PLAN rows remain
 monochrome. Approve plan confirms directly without a second dialog. While awaiting approval, the
 existing composer accepts revision requests and switches its
 action from approval to Send plan changes. Before the first approval, persisted `planPending`
@@ -320,19 +321,17 @@ opens before teaching; `type: check` arrives collapsed after teaching. A check's
 reasoning appears on reveal. Ungraded `type: ask` opens immediately with no plan tag or key.
 Legacy saved questions without a type preserve their previous arrival/collapse state. The transcript
 remains visible when editing; a separate scrollable
-question panel leaves a persistent answer/Send dock above the IME. An ephemeral native progress row
+question panel leaves a persistent reasoning and Submit answer dock above the IME. An ephemeral native progress row
 after the last transcript message shows generation, including while waiting for first text; it is
-not stored as lesson content. The question panel keeps the existing rounded outline, and question
+not stored as lesson content. The question panel joins the composer surface, and question
 arrival uses bounds/fade motion. On API 30+, final AppKit bottom padding is deferred while an IME
 animation is active; native animation-frame insets resize the viewport without an initial jump,
 and AppKit resumes ownership at animation end. No separately timed keyboard animator is used.
-`RuntimeSessionLayout` adds 50 dp to the expanded question panel by redistributing native weighted
-transcript/panel heights, capped by the available transcript space; total height and composer space
-remain unchanged. Collapsed layout is unchanged. Layout and synthetic IME show/hide regression
-fixtures are compiled; APK/test-APK compilation and lint pass, with device motion still unverified.
+`RuntimeSessionLayout` redistributes native weighted transcript/panel heights according to
+measured content. Short questions give space back; long ones scroll without moving the composer.
 
 Answered questions render as one typed native card reconstructed from the existing question/answer
-evidence, including legacy sessions: question, outlined options, selected/correct marks, a six-color
+evidence, including legacy sessions: question, selected answers, available keys, a neutral
 confidence rail, learner thinking and Why disclosures. The learner selects multiple choice (`probe`/
 `quiz`) or free recall (`recall`/`explain`), at creation or from Question format for future
 questions. Pending questions retain their original mechanic/commitment. Graded tools commit the
@@ -798,13 +797,13 @@ session plan. Summary screens show the name and brief statement with no invented
 Relevant sample-lesson navigation remains in the toolbar menu. No source citation, confidence or
 learning history is fabricated.
 
-`HomeFragment` computes a deterministic cluster layout on `Dispatchers.Default` while shown, cancels view work when hidden/destroyed, and binds a separate read-only `GraphSnapshot` on the main thread. Layout is not simulated inside drawing. `KnowledgeGraphView` caches paints, radial region shaders, shortened labels and reusable collision rectangles. It draws light dots/fine lines/soft semantic regions, hides overlapping labels, and invalidates only on layout/data, camera, selection or search changes and finite native selection fades. Node and cluster text scale proportionally with relative fit zoom. Selection fades respect disabled system animations and finish/cancel when hidden/detached; there is no physics timer, animation coroutine or idle redraw loop.
+`HomeFragment` computes a deterministic cluster layout on `Dispatchers.Default` while shown, cancels view work when hidden/destroyed, and binds a separate read-only `GraphSnapshot` on the main thread. Layout is not simulated inside drawing. `KnowledgeGraphView` caches paints, radial region shaders, shortened labels and a reusable screen-space occupancy grid. It draws cluster-tinted nodes/fine lines/soft semantic regions, hides overlapping labels, and invalidates only on layout/data, camera, selection or search changes and finite native selection fades. Node and cluster text scale proportionally with relative fit zoom. Selection fades respect disabled system animations and finish/cancel when hidden/detached; there is no physics timer, animation coroutine or idle redraw loop.
 
 A single `GraphCamera` handles fit, pan, inverse picking and clamped focus-preserving zoom. Platform `GestureDetector`/`ScaleGestureDetector` handle taps, dragging, double-tap and two-pointer scaling; moving the pinch centroid pans the camera. Picking uses the nearest node within a 24-dp screen radius; dense areas remain ambiguous until zoomed or browsed. Native toolbar-overflow zoom/Fit actions provide non-pinch controls; sample lesson and style-reference navigation also live there instead of bottom button rows. The view parcels only camera center, relative fit zoom and selected ID. Resizing preserves relative zoom/world center; the fixture is regenerated, not serialized into saved state.
 
 A Home search button opens `GraphSearchFragment`: native `EditText`, `ListView` and `ArrayAdapter` provide case-insensitive word-prefix search over labels/statements, explicit no-match feedback and all 30 nodes when the query is empty. The search bar expands into the screen (700 ms) and collapses on return (300 ms), with a search/back icon crossfade; system animation settings apply. Query/selection survive recreation, and result focusing waits until a restored hidden graph has laid out. Choosing a result focuses/selects the node; a small native tooltip above it, with a chevron and a 48-dp touch target, opens its readable ScrollView details. The tooltip tracks camera changes, stays within the viewport, hides for offscreen nodes and fades between selections. Search rows wrap full propositions. The visual Canvas is omitted from accessibility focus in favor of this complete native search/browse/detail route; virtual Canvas nodes and a full TalkBack journey remain future validation/work, not claimed capabilities.
 
-The fixture deliberately uses a fixed six-cluster arrangement, radial tints, linear picking and O(n²) label decluttering. Large real graphs need bounded incremental layout, spatial indexing and an appropriate accessible representation. Saved camera/selection are presentation state, never knowledge evidence. See DESIGN_SYSTEM for the visual comparison and IMPLEMENTATION_PLAN for checks/limitations.
+The fixture and real graph use the same staggered group layout, radial tints and linear picking. Label placement reserves occupied screen cells instead of scanning all prior labels. Very large graphs may still need spatial indexing. Saved camera/selection are presentation state, never knowledge evidence. See DESIGN_SYSTEM for the visual comparison and IMPLEMENTATION_PLAN for checks/limitations.
 
 ## Rich content: phases 6, 8
 

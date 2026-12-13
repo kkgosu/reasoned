@@ -31,6 +31,7 @@ import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -70,7 +71,9 @@ class LessonAttachmentTest {
                 scenario.onActivity { it.showFragmentClearingBackStack(RuntimeSessionFragment().apply {
                     arguments = android.os.Bundle().apply { putString("session", fixture.id) }
                 }) }
-                withTimeout(5000) { app.runtime.state.first { it?.id == fixture.id } }
+                assertNotNull("Lesson did not open", withTimeoutOrNull(5000) {
+                    app.runtime.state.first { it?.id == fixture.id }
+                })
                 val instrumentation = InstrumentationRegistry.getInstrumentation()
                 scenario.onActivity { activity ->
                     activity.findViewById<EditText>(R.id.lesson_composer).setText("Read my selected source")
@@ -114,13 +117,15 @@ class LessonAttachmentTest {
                     assertTrue(app.sessions.load(fixture.id)!!.files.isEmpty())
                 }
                 scenario.moveToState(Lifecycle.State.RESUMED)
-                withTimeout(5000) { app.runtime.state.first { it?.id == fixture.id && it.files.size == 1 } }
+                assertNotNull("Selected PDF was not attached on return", withTimeoutOrNull(5000) {
+                    app.runtime.state.first { it?.id == fixture.id && it.files.size == 1 }
+                })
                 assertEquals(1, app.sessions.load(fixture.id)!!.files.size)
                 assertEquals("idle", app.runtime.state.value!!.status)
                 InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(300, 3000)
                 scenario.onActivity { it.findViewById<View>(R.id.attachment_open).performClick() }
                 suspend fun awaitPage(expected: Int) {
-                    withTimeout(5000) {
+                    assertNotNull("PDF page $expected was not shown", withTimeoutOrNull(5000) {
                         var ready = false
                         while (!ready) {
                             scenario.onActivity { activity ->
@@ -130,7 +135,7 @@ class LessonAttachmentTest {
                             }
                             if (!ready) delay(20)
                         }
-                    }
+                    })
                 }
                 awaitPage(1)
                 scenario.onActivity { it.findViewById<View>(R.id.attachment_next).performClick() }
@@ -139,7 +144,9 @@ class LessonAttachmentTest {
                 InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
                 InstrumentationRegistry.getInstrumentation().uiAutomation.waitForIdle(300, 3000)
                 scenario.onActivity { it.findViewById<View>(R.id.attachment_remove).performClick() }
-                withTimeout(5000) { app.runtime.state.first { it?.id == fixture.id && it.files.isEmpty() } }
+                assertNotNull("PDF was not removed after returning to the lesson", withTimeoutOrNull(5000) {
+                    app.runtime.state.first { it?.id == fixture.id && it.files.isEmpty() }
+                })
                 assertEquals("idle", app.runtime.state.value!!.status)
                 assertTrue(app.sessions.load(fixture.id)!!.files.isEmpty())
                 assertTrue(original.isFile)

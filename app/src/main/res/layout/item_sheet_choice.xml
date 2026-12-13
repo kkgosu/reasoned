@@ -10,4 +10,4 @@
     android:drawablePadding="@dimen/space_12"
     android:checkMark="?android:attr/listChoiceIndicatorSingle"
     android:checkMarkTint="@color/foreground"
-    android:textAppearance="@style/TextAppearance.Harness" />
+    android:textAppearance="@style/TextAppearance.Harness.Prose" />

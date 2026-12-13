@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.kkgosu.reasoned.BuildConfig
 import com.kkgosu.reasoned.R
 import com.kkgosu.reasoned.ReasonedApplication
+import com.kkgosu.reasoned.model.LessonDisplayItem.Role
 import com.kkgosu.reasoned.model.LessonDisplayItem.TextDisplayItem
 import com.kkgosu.reasoned.ui.adapters.LessonAdapter
 import com.kkgosu.reasoned.ui.text.lessonMarkdown
@@ -70,7 +71,7 @@ class SideChatFragment : ToolbarFragment(R.layout.fragment_shell) {
             }
             override fun afterTextChanged(s: Editable?) {}
         })
-        adapter = LessonAdapter(lessonMarkdown(inflater.context))
+        adapter = LessonAdapter(lessonMarkdown(inflater.context), sideChat = true)
         list = view.findViewById<RecyclerView>(R.id.side_transcript).apply {
             layoutManager = LinearLayoutManager(inflater.context)
             adapter = this@SideChatFragment.adapter
@@ -95,14 +96,14 @@ class SideChatFragment : ToolbarFragment(R.layout.fragment_shell) {
                 val rows = buildList {
                     add(TextDisplayItem(0, if (sample) getString(R.string.side_offline) else
                         getString(R.string.side_notice, session.model, app.providerLabel(session.connection))))
-                    add(TextDisplayItem(1, "**${getString(R.string.side_quote)}**\n\n${thread.quote}"))
+                    add(TextDisplayItem(1, thread.quote))
                     thread.messages.forEachIndexed { index, message ->
-                        val label = if (message.role == "user") getString(R.string.side_you) else getString(R.string.side_helper)
+                        val role = if (message.role == "user") Role.SIDE_USER else Role.SIDE_HELPER
                         val quote = if (message.quote.isNotEmpty() && message.quote != thread.quote)
                             "> ${message.quote.replace("\n", "\n> ")}\n\n" else ""
                         val incomplete = if (message.status in setOf("error", "interrupted"))
                             "\n\n${getString(R.string.side_incomplete)}" else ""
-                        add(TextDisplayItem(index + 2L, "**$label**\n\n$quote${message.text}$incomplete"))
+                        add(TextDisplayItem(index + 2L, "$quote${message.text}$incomplete", role))
                     }
                 }
                 val appended = rows.size > adapter.itemCount
@@ -117,7 +118,15 @@ class SideChatFragment : ToolbarFragment(R.layout.fragment_shell) {
                 val retry = thread.draft.isBlank() && thread.messages.lastOrNull()?.status in setOf("error", "interrupted")
                 action?.apply {
                     isEnabled = thread.running || thread.draft.isNotBlank() || retry
-                    setText(if (thread.running) R.string.stop_stream else if (retry) R.string.side_retry else R.string.runtime_send)
+                    val label = getString(if (thread.running) R.string.stop_stream else if (retry) R.string.side_retry else R.string.runtime_send)
+                    if (contentDescription != label) {
+                        contentDescription = label
+                        tooltipText = label
+                        setCompoundDrawablesRelativeWithIntrinsicBounds(
+                            if (thread.running) R.drawable.ic_stop else if (retry) R.drawable.ic_retry else R.drawable.ic_send,
+                            0, 0, 0
+                        )
+                    }
                 }
                 val reply = thread.messages.lastOrNull { it.role == "assistant" }
                 status?.apply {

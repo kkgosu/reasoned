@@ -8,7 +8,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="@dimen/space_24">
+        android:paddingHorizontal="@dimen/space_16"
+        android:paddingVertical="@dimen/space_24">
 
         <TextView
             android:layout_width="match_parent"
@@ -38,7 +39,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_8"
-            android:lineSpacingMultiplier="1.5"
+            android:lineSpacingMultiplier="@dimen/reading_leading"
             android:text="@string/type_prose_sample"
             android:textAppearance="@style/TextAppearance.Harness.Prose"
             android:textIsSelectable="true" />
@@ -56,6 +57,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_8"
+            android:fontFamily="@font/ui"
             android:text="@string/type_ui_sample"
             android:textAppearance="@style/TextAppearance.Harness" />
 
@@ -88,14 +90,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_8"
-            android:text="@string/type_scale_11"
+            android:text="@string/type_scale_14_label"
             android:textAppearance="@style/TextAppearance.Harness.Label" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_8"
-            android:text="@string/type_scale_12_5"
+            android:text="@string/type_scale_13"
             android:textAppearance="@style/TextAppearance.Harness.Meta" />
 
         <TextView
@@ -103,6 +105,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_8"
             android:text="@string/type_scale_14"
+            android:textSize="@dimen/text_15"
             android:textAppearance="@style/TextAppearance.Harness" />
 
         <TextView
@@ -125,7 +128,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_8"
-            android:text="@string/type_scale_25"
+            android:text="@string/type_scale_toolbar"
             android:textAppearance="@style/TextAppearance.Harness.Toolbar" />
 
         <TextView

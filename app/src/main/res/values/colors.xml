@@ -4,25 +4,23 @@
     <color name="background">#141414</color>
     <color name="surface">#1C1C1C</color>
     <color name="foreground">#E6E6E6</color>
-    <color name="muted_foreground">#8D8D8D</color>
-    <color name="border">#434343</color>
-    <color name="accent_surface">#2A2A2A</color>
-    <color name="confidence_0">#EF4444</color>
-    <color name="confidence_1">#F97316</color>
-    <color name="confidence_2">#EAB308</color>
-    <color name="confidence_3">#84CC16</color>
-    <color name="confidence_4">#22C55E</color>
-    <color name="confidence_5">#10B981</color>
-    <color name="plan_current">#FACC15</color>
-    <color name="answer_correct">#22C55E</color>
-    <color name="answer_incorrect">#EF4444</color>
+    <color name="muted_foreground">#A0A0A0</color>
+    <color name="border">#303030</color>
+    <color name="outline">#808080</color>
+    <color name="ripple">#26FFFFFF</color>
+    <color name="accent_surface">#242424</color>
+    <color name="interactive_surface">#2A2A2A</color>
+    <color name="selected_surface">#383838</color>
+    <color name="plan_current">@color/foreground</color>
+    <color name="answer_correct">#75C99A</color>
+    <color name="answer_incorrect">#E5A0A0</color>
     <color name="primary">@color/foreground</color>
     <color name="primary_foreground">@color/background</color>
-    <!-- Semantic cluster tints only; low-alpha, soft regions on the unchanged dark canvas. -->
-    <color name="graph_region_0">#3096B58F</color>
-    <color name="graph_region_1">#3094BEC5</color>
-    <color name="graph_region_2">#30BC96CF</color>
-    <color name="graph_region_3">#30C7B479</color>
-    <color name="graph_region_4">#3096BABA</color>
-    <color name="graph_region_5">#30BF929E</color>
+    <!-- Palette order follows cluster identity, never learning performance. -->
+    <color name="graph_region_0">#A5C4A0</color>
+    <color name="graph_region_1">#9DB9DF</color>
+    <color name="graph_region_2">#BDA8D7</color>
+    <color name="graph_region_3">#D8BA86</color>
+    <color name="graph_region_4">#87C8C5</color>
+    <color name="graph_region_5">#D5A1AD</color>
 </resources>

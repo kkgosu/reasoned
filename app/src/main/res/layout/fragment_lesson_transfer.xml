@@ -8,7 +8,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="@dimen/space_24">
+        android:paddingHorizontal="@dimen/space_16"
+        android:paddingVertical="@dimen/space_16">
 
         <TextView
             android:layout_width="match_parent"
@@ -17,46 +18,32 @@
             android:text="@string/transfer_files_title"
             android:textAppearance="@style/TextAppearance.Harness.Section" />
 
+        <Button
+            android:id="@+id/transfer_choose"
+            style="@style/Widget.Harness.Navigation.Preference.Transfer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:drawableStart="@drawable/ic_import" />
+
+        <Button
+            android:id="@+id/transfer_export"
+            style="@style/Widget.Harness.Navigation.Preference.Transfer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:drawableStart="@drawable/ic_export" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_8"
             android:text="@string/transfer_notice"
-            android:textAppearance="@style/TextAppearance.Harness.Prose"
-            android:textColor="@color/muted_foreground"
-            android:textSize="@dimen/text_14" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_16"
-            android:baselineAligned="false"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/transfer_choose"
-                style="@style/Widget.Harness.Button.TransferAction"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginEnd="@dimen/space_8"
-                android:layout_weight="1"
-                android:drawableTop="@drawable/ic_import"
-                android:text="@string/transfer_choose" />
-
-            <Button
-                android:id="@+id/transfer_export"
-                style="@style/Widget.Harness.Button.TransferAction"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:drawableTop="@drawable/ic_export"
-                android:text="@string/transfer_export" />
-        </LinearLayout>
+            android:textAppearance="@style/TextAppearance.Harness.Meta" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_32"
+            android:layout_marginTop="@dimen/space_24"
             android:accessibilityHeading="true"
             android:text="@string/lan_title"
             android:textAppearance="@style/TextAppearance.Harness.Section" />
@@ -64,14 +51,9 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_16"
-            android:background="@drawable/surface_outline"
             android:gravity="center_vertical"
             android:minHeight="@dimen/touch_target"
-            android:orientation="horizontal"
-            android:paddingStart="@dimen/space_16"
-            android:paddingEnd="@dimen/space_8"
-            android:paddingVertical="@dimen/space_8">
+            android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/lan_status"
@@ -79,8 +61,6 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:accessibilityLiveRegion="polite"
-                android:ellipsize="end"
-                android:maxLines="2"
                 android:text="@string/lan_disconnected"
                 android:textAppearance="@style/TextAppearance.Harness.Meta" />
 
@@ -97,30 +77,12 @@
                 android:visibility="gone" />
         </LinearLayout>
 
-        <Button
-            android:id="@+id/lan_scan"
-            style="@style/Widget.Harness.Button.Secondary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_12"
-            android:drawableStart="@drawable/ic_qr_code"
-            android:drawablePadding="@dimen/space_8"
-            android:text="@string/lan_scan" />
-
-        <Button
-            android:id="@+id/lan_enter"
-            style="@style/Widget.Harness.Button.Composer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_4"
-            android:drawableStart="@drawable/ic_link"
-            android:drawablePadding="@dimen/space_8"
-            android:text="@string/lan_enter" />
-
         <LinearLayout
+            android:id="@+id/lan_actions"
+            android:visibility="gone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_16"
+            android:layout_marginTop="@dimen/space_8"
             android:baselineAligned="false"
             android:orientation="horizontal">
 
@@ -146,6 +108,25 @@
                 android:text="@string/lan_receive" />
         </LinearLayout>
 
+        <Button
+            android:id="@+id/lan_scan"
+            style="@style/Widget.Harness.Button"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_8"
+            android:text="@string/lan_scan" />
+
+        <Button
+            android:id="@+id/lan_enter"
+            style="@style/Widget.Harness.Button.Composer"
+            android:layout_width="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/space_4"
+            android:drawableStart="@drawable/ic_link"
+            android:drawablePadding="@dimen/space_8"
+            android:text="@string/lan_enter" />
+
         <TextView
             android:id="@+id/lan_pending_status"
             android:layout_width="match_parent"
@@ -158,7 +139,8 @@
         <Button
             android:id="@+id/lan_retry"
             style="@style/Widget.Harness.Button.Secondary"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
+            android:layout_gravity="center_horizontal"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_8"
             android:drawableStart="@drawable/ic_retry"
@@ -169,7 +151,8 @@
         <Button
             android:id="@+id/lan_discard"
             style="@style/Widget.Harness.Button.Composer"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
+            android:layout_gravity="center_horizontal"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_8"
             android:drawableStart="@drawable/ic_close"
@@ -195,7 +178,8 @@
         <Button
             android:id="@+id/transfer_install"
             style="@style/Widget.Harness.Button"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
+            android:layout_gravity="center_horizontal"
             android:layout_height="wrap_content"
             android:drawableStart="@drawable/ic_import"
             android:drawablePadding="@dimen/space_8"
@@ -206,7 +190,8 @@
         <Button
             android:id="@+id/transfer_open"
             style="@style/Widget.Harness.Button.Secondary"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
+            android:layout_gravity="center_horizontal"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/space_16"
             android:drawableEnd="@drawable/ic_chevron_right"

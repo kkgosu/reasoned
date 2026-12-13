@@ -91,19 +91,20 @@ internal data class StudyPlan(
 }
 
 /** Also applied after identity resolution: two valid local IDs must not collapse into a self-loop. */
-internal fun validateDag(ids: Set<String>, edges: List<Pair<String, String>>) {
+internal fun validateDag(ids: Set<String>, edges: List<Pair<String, String>>): List<String> {
     if (edges.any { (a, b) -> a == b || a !in ids || b !in ids }) throw ProviderFailure("invalid_graph_reference")
     val incoming = ids.associateWith { 0 }.toMutableMap()
     val outgoing = edges.groupBy({ it.first }, { it.second })
     edges.forEach { incoming[it.second] = incoming.getValue(it.second) + 1 }
-    val ready = java.util.ArrayDeque(ids.filter { incoming.getValue(it) == 0 })
+    val order = ids.filterTo(ArrayList(ids.size)) { incoming.getValue(it) == 0 }
     var count = 0
-    while (ready.isNotEmpty()) {
-        val id = ready.removeFirst(); count++
+    while (count < order.size) {
+        val id = order[count++]
         outgoing[id].orEmpty().forEach { next ->
             incoming[next] = incoming.getValue(next) - 1
-            if (incoming.getValue(next) == 0) ready.add(next)
+            if (incoming.getValue(next) == 0) order.add(next)
         }
     }
     if (count != ids.size) throw ProviderFailure("graph_cycle")
+    return order
 }

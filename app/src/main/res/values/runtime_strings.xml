@@ -12,11 +12,11 @@
     <string name="runtime_model_hint">Enter a model ID</string>
     <string name="runtime_model_invalid">Enter a valid model ID.</string>
     <string name="runtime_instructions_hint">Preferred language, pace or explanation style…</string>
-    <string name="runtime_goal_hint">Topic and goal…</string>
+    <string name="runtime_goal_hint">Enter a topic or describe your goal…</string>
     <string name="runtime_goal_invalid">Enter a learning goal first.</string>
     <string name="runtime_create">Start session</string>
     <string name="runtime_session_title">Learning session</string>
-    <string name="sample_session_title">Sample session · offline</string>
+    <string name="sample_session_title">Sample session (offline)</string>
     <string name="sample_offline_notice">Offline test session with mock responses. No network, charges or graph updates. Uses a separate temporary database and restores locally.</string>
     <string name="runtime_ready">Ready</string>
     <string name="runtime_scroll_to_bottom">Scroll to latest message</string>
@@ -35,7 +35,7 @@
     <string name="runtime_retry">Retry</string>
     <string name="runtime_approve">Approve route</string>
     <string name="runtime_send">Send</string>
-    <string name="runtime_answer_hint">Explain your reasoning, or say you don’t know</string>
+    <string name="runtime_answer_hint">Explain your reasoning…</string>
     <string name="runtime_composer_hint">Ask about this step…</string>
     <string name="runtime_partial">[Interrupted response — not accepted into model context]\n%1$s</string>
     <string name="runtime_storage_error">Check device storage. No new request was sent.</string>
@@ -48,6 +48,7 @@
     <string name="runtime_question_dismiss">Dismiss question without answering</string>
     <string name="runtime_question_dismiss_warning">Dismiss without revealing the answer? Draft saved; no model request.</string>
     <string name="runtime_mechanic">Question format</string>
+    <string name="session_own_words">Own words</string>
     <string name="runtime_mechanic_choice">Multiple choice</string>
     <string name="runtime_mechanic_recall">Answer in your own words</string>
     <string name="runtime_mechanic_note">Format for future questions</string>
@@ -57,8 +58,10 @@
     <string name="runtime_check_reveal">Check your understanding</string>
     <string name="runtime_dont_know">I don’t know</string>
     <string name="runtime_reading_thinking_hint">Your thoughts while reading (optional)</string>
-    <string name="runtime_probe_assessment">PROBE CONCLUDED — YOUR ASSESSMENT</string>
-    <string name="runtime_confidence_steps">Confidence: 0, 20, 40, 60, 80 or 100 percent</string>
+    <string name="runtime_probe_assessment">Initial assessment</string>
+    <string name="runtime_confidence_steps">Your confidence</string>
+    <string name="confidence_low">Guessing</string>
+    <string name="confidence_high">Certain</string>
     <string name="runtime_thinking">Thinking level</string>
     <string name="runtime_thinking_auto">Auto</string>
     <string name="runtime_thinking_none">Off</string>
@@ -73,7 +76,7 @@
     <string name="runtime_thinking_unavailable">This model has no selectable thinking levels.</string>
     <string name="runtime_models_loading">Loading models…</string>
     <string name="runtime_generating">Generating answer…</string>
-    <string name="runtime_tokens_reported">Recorded usage: %1$d input · %2$d output tokens. Interrupted calls may be missing.</string>
+    <string name="runtime_tokens_reported">Recorded usage: %1$d input, %2$d output tokens. Interrupted calls may be missing.</string>
     <string name="runtime_models_note">Session only. Connection unchanged.</string>
     <string name="runtime_context">Context window</string>
     <string name="runtime_context_menu">Context window: %1$s</string>
