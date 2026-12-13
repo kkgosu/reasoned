@@ -76,6 +76,19 @@ class ProviderWireTest {
         assertTrue(provider("openrouter").models.size > 300)
     }
 
+    @Test fun latestOpenAiModelsHaveMatchingMetadataForKeyAndPlanConnections() {
+        val plan = listOf(File("src/main/assets/openai-models.json"), File("app/src/main/assets/openai-models.json"))
+            .first { it.exists() }.readText().let(::JSONObject).getJSONObject("models")
+        val openAi = provider("openai")
+        for (id in listOf("gpt-6.1-terra", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.3-astra")) {
+            val apiModel = requireNotNull(openAi.model(id)) { "Missing API model $id" }
+            val planModel = plan.getJSONObject(id)
+            assertEquals(apiModel.window, planModel.getLong("window"))
+            val efforts = planModel.getJSONArray("efforts")
+            assertEquals(apiModel.efforts, (0 until efforts.length()).map(efforts::getString))
+        }
+    }
+
     @Test fun unknownWireNameInTheAssetIsRejected() {
         val broken = registry.replaceFirst("\"wire\": \"chat\"", "\"wire\": \"future-wire\"")
         try {

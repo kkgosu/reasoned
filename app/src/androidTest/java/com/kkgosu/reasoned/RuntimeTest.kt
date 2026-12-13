@@ -48,6 +48,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.IOException
 import java.security.KeyStore
 import java.util.UUID
 
@@ -86,25 +87,32 @@ class RuntimeTest {
     }
 
     @Test
+    fun planCatalogUsesFreshResultsAndKeepsTheLastListForNetworkFailures() = runBlocking {
+        val connection = "fixture-${UUID.randomUUID()}"
+        val latest = listOf("gpt-6.2-sol" to "GPT-6.2 Sol")
+        try {
+            app.modelCatalog.available(connection) { listOf("old-model" to "Old model") }
+            assertEquals(ModelCatalog.Choices(latest), ModelCatalog(app).available(connection) { latest })
+            assertEquals(
+                ModelCatalog.Choices(latest, cached = true),
+                ModelCatalog(app).available(connection) { throw IOException("offline") }
+            )
+            try {
+                app.modelCatalog.available(connection) { throw ProviderFailure("chatgpt_http_403") }
+                fail("An authorization error must not be hidden by the cache")
+            } catch (error: ProviderFailure) {
+                assertEquals("chatgpt_http_403", error.reason)
+            }
+            assertEquals(ModelCatalog.Choices(emptyList()), app.modelCatalog.available(connection) { emptyList() })
+        } finally {
+            app.modelCatalog.forget(connection)
+        }
+    }
+
+    @Test
     fun fakeProviderRunsProbeRouteTeacherAndDurableAnswers() = runBlocking {
         val name = "runtime-${UUID.randomUUID()}.db"
         val store = SessionStore(app, name)
-        var catalogFetches = 0
-        val cacheConnection = "fixture-${UUID.randomUUID()}"
-        try {
-            val loader: suspend () -> List<Pair<String, String>> =
-                { catalogFetches++; listOf("gpt-6.1-sol" to "GPT-6.1 Sol") }
-            val first = app.modelCatalog.available(cacheConnection, fetch = loader)
-            assertEquals(first, ModelCatalog(app).available(cacheConnection, fetch = loader))
-            assertEquals(1, catalogFetches)
-            assertEquals(
-                first,
-                app.modelCatalog.available(cacheConnection, refresh = true, fetch = loader)
-            )
-            assertEquals(2, catalogFetches)
-        } finally {
-            app.modelCatalog.forget(cacheConnection)
-        }
         var calls = 0
         val provider = ModelProvider { request, delta ->
             assertFalse(request.getBoolean("store"))

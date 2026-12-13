@@ -96,17 +96,16 @@ class ReasonedApplication : Application() {
         return WireProvider(config, { credentialStore(config.credentialId).read().orEmpty() })
     }
 
-    /** Curated provider models always list; discovery is an explicit refresh and never required. */
-    internal suspend fun models(connection: String, refresh: Boolean = false): List<Pair<String, String>> =
+    /** Discover on each picker open. Curated providers still list their models if discovery fails. */
+    internal suspend fun models(connection: String): ModelCatalog.Choices =
         withContext(Dispatchers.IO) {
-            if (Connections.isPlan(connection)) return@withContext modelCatalog.available(connection, refresh) {
+            if (Connections.isPlan(connection)) return@withContext modelCatalog.available(connection) {
                 chatGpt.models(connection).map { it.slug to it.name }
             }
             val provider = providerConfig(connection) ?: throw ProviderFailure("provider_unavailable")
             val wire = WireProvider(provider, { credentialStore(provider.credentialId).read().orEmpty() })
-            if (provider.id == Connections.CUSTOM) return@withContext wire.models()
+            if (provider.id == Connections.CUSTOM) return@withContext ModelCatalog.Choices(wire.models())
             val curated = provider.models.map { it.id to it.name }
-            if (!refresh) return@withContext curated
             val discovered = try {
                 wire.models()
             } catch (cancelled: CancellationException) {
@@ -114,7 +113,7 @@ class ReasonedApplication : Application() {
             } catch (_: Exception) {
                 emptyList()
             }
-            (curated + discovered).distinctBy { it.first }
+            ModelCatalog.Choices((curated + discovered).distinctBy { it.first })
         }
 
     internal val providerPreferences: android.content.SharedPreferences

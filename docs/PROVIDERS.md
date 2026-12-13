@@ -46,7 +46,7 @@ The table lists all 33 entries, grouped by wire. The model count is the number o
 
 | Provider | ID | Wire | Models |
 | --- | --- | --- | --- |
-| OpenAI | `openai` | `RESPONSES` | 42 |
+| OpenAI | `openai` | `RESPONSES` | 46 |
 | xAI | `xai` | `RESPONSES` | 4 |
 | Meta | `meta` | `RESPONSES` | 6 |
 | Anthropic | `anthropic` | `ANTHROPIC` | 17 |
@@ -127,11 +127,11 @@ Each provider has its own encrypted key file. The details:
 
 ## Models and metadata
 
-The asset carries 1,110 chat models, each with a display name, a context window, a maximum output token count and the thinking levels it accepts. 918 of them list at least one thinking level.
+The asset carries 1,114 chat models, each with a display name, a context window, a maximum output token count and the thinking levels it accepts. 922 of them list at least one thinking level.
 
 The model picker shows the curated list for the selected provider. **Enter model ID** accepts an ID by hand when the model you want is missing, using the same validator as the transport (`@` and `~` are allowed).
 
-**Refresh models** calls the provider's model-list endpoint for the current wire and merges the result with the curated list. Discovery is an explicit action and is never required.
+Opening the picker calls the model-list endpoint for the selected connection and merges the result with the curated list. **Refresh models** retries discovery. If discovery fails, the bundled list still works for registry providers. ChatGPT plan uses only account-listed choices; on a network failure the picker marks a saved account list as cached.
 
 A model ID must match `[A-Za-z0-9][A-Za-z0-9._:/@~-]{0,99}`. IDs that start with `sk-` are rejected. A rejected ID fails locally with `model_id_invalid`, before any request.
 
@@ -166,7 +166,7 @@ node scripts/update-providers.mjs /path/to/installed/@earendil-works/pi-ai
 
 The script reads the installed package directory you pass, writes `app/src/main/assets/providers.json` and prints the provider and model counts. It contacts no provider and installs nothing.
 
-The bundled asset came from `@earendil-works/pi-ai` 1.4.0, which is MIT licensed. The asset records the package name, version and license it was generated from.
+The bundled asset came from MIT-licensed `@earendil-works/pi-ai` 1.4.0. GPT-6.1 Terra, GPT-6.2 Sol/Astra and GPT-6.3 Astra were added from 1.10.0 without removing existing models or changing other providers. The asset records both source versions and the SHA-256 of each input dataset.
 
 The provider list and the exclusion list are arrays in [`scripts/update-providers.mjs`](../scripts/update-providers.mjs). Adding a provider is one entry plus a wire choice. The script stops on a missing model bucket, an empty model list, a model without a context window or a bad effort mapping, so a broken provider halts the run.
 

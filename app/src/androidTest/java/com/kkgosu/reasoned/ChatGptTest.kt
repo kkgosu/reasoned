@@ -235,7 +235,8 @@ class ChatGptTest {
             val oldConnection = preferences.getString("connection", null)
             try {
                 delegate.set(app, lazyOf(auth))
-                app.modelCatalog.forget("oaiapp_fixture")
+                // Opening the picker must fetch the account list instead of showing an older cache.
+                app.modelCatalog.available("oaiapp_fixture") { listOf("old-model" to "Old model") }
                 preferences.edit().putBoolean("chatgpt", true)
                     .putString("connection", "oaiapp_fixture")
                     .remove("model:oaiapp_fixture").commit()
@@ -351,6 +352,7 @@ class ChatGptTest {
                 }
             } finally {
                 delegate.set(app, previous)
+                app.modelCatalog.forget("oaiapp_fixture")
                 preferences.edit().putBoolean("chatgpt", wasPlan)
                     .putString("connection", oldConnection)
                     .putString("model:oaiapp_fixture", oldModel).commit()

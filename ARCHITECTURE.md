@@ -367,17 +367,17 @@ only; no device/live acceptance has been run for this refinement.
 
 The rounded runtime composer exposes Send/Stop, session model, thinking level and context snapshot.
 Model discovery stays on the session's saved connection; selection never generates or changes
-billing. The API picker intersects the fetched IDs with known Responses capabilities; an
-existing/manual model remains usable. ChatGPT uses its account-scoped model names/slugs. Capability
-metadata (42 exact IDs, context windows and supported wire reasoning efforts) is generated from
-pi-ai 1.4.0 with `scripts/update-model-catalog.mjs`, not guessed from model-name prefixes. The asset
-records its source version and SHA-256. The generator reads flattened model.id values, not pi-ai's
-internal chat:-prefixed catalog keys; exact API IDs therefore resolve their levels and capacity,
-including gpt-6.1-sol. Unknown models offer only Auto and unknown capacity. Successful model lists
-are cached in local preferences by connection and shared between session/Providers pickers; opening
-a picker reuses the cache, while Refresh models explicitly fetches/replaces it. Failed refresh
-preserves the prior cache; replacing/forgetting an API key or signing out/resetting plan connections
-invalidates the associated UI cache. It contains names/IDs only, never credentials. Auto omits
+billing. Opening either picker fetches models for its selected connection. API-key pickers merge
+discovered IDs with the provider's bundled list; an existing/manual model remains usable. ChatGPT
+uses its account-scoped model names/slugs; bundled metadata never adds options to the account list.
+The exact-ID context windows and reasoning efforts in `openai-models.json` come from pi-ai 1.4.0,
+with GPT-6.1 Terra, GPT-6.2 Sol/Astra and GPT-6.3 Astra added from 1.10.0. The asset records source versions and SHA-256
+hashes. The generator reads model.id values, not pi-ai's internal chat:-prefixed keys. Unknown
+models offer only Auto and unknown capacity. Successful plan lists are cached in local preferences
+by connection. The picker labels the fallback to that cache on a network failure and surfaces
+explicit provider errors instead of showing stale results. Refresh models retries the fetch.
+Signing out or resetting a plan connection invalidates its cache. It contains names/IDs only, never
+credentials. Auto omits
 reasoning.effort; an explicit supported level is checkpointed and sent on the next request. The
 context ring uses last completed request input usage divided by catalog capacity, not accumulated
 billing tokens or an invented live tokenizer; its dialog also shows saved input/output token totals

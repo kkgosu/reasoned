@@ -3,7 +3,11 @@
     "package": "@earendil-works/pi-ai",
     "version": "1.4.0",
     "license": "MIT",
-    "sha256": "cf5e119eb05f47bbf1dbad179de6a07b904bf7673e96691be72ab0b1fe40a781"
+    "sha256": "cf5e119eb05f47bbf1dbad179de6a07b904bf7673e96691be72ab0b1fe40a781",
+    "additions": {
+      "version": "1.10.0",
+      "sha256": "9619636a6169548a555e402058fedfcdfa8b39e618c20fa4fda4ddc0d639f167"
+    }
   },
   "models": {
     "gpt-4": {
@@ -284,6 +288,51 @@
     },
     "gpt-6.1-sol": {
       "name": "GPT-6.1 Sol",
+      "window": 272000,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    "gpt-6.1-terra": {
+      "name": "GPT-6.1 Terra",
+      "window": 272000,
+      "efforts": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    "gpt-6.2-astra": {
+      "name": "GPT-6.2 Astra",
+      "window": 272000,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    "gpt-6.2-sol": {
+      "name": "GPT-6.2 Sol",
+      "window": 272000,
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    "gpt-6.3-astra": {
+      "name": "GPT-6.3 Astra",
       "window": 272000,
       "efforts": [
         "low",

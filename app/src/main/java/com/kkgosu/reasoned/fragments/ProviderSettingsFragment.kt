@@ -272,22 +272,28 @@ class ProviderSettingsFragment : ToolbarFragment(R.layout.fragment_shell) {
         }
     }
 
-    private fun chooseModel(refresh: Boolean = false) {
+    private fun chooseModel() {
         if (modelsJob?.isActive == true) return
         val views = pageView ?: return
         val target = connection
         modelsJob = scope?.launch {
             val selected = app.savedModel(target)
             try {
-                val models = app.models(target, refresh)
+                status(R.string.runtime_models_loading)
+                val catalog = app.models(target)
+                val models = catalog.models
                 if (pageView !== views || connection != target) return@launch
                 dialog = ChoiceBottomSheet(
                     views.context, R.string.runtime_model, models.map { views.context.rowLabel(it.second, it.first) },
                     models.indexOfFirst { it.first == selected },
                     onConfirm = { index -> saveModel(target, models[index].first) },
-                    onRefresh = { chooseModel(refresh = true) },
+                    onRefresh = ::chooseModel,
                     onManual = { manualModel() },
-                    message = if (models.isEmpty()) R.string.provider_model_empty else 0
+                    message = when {
+                        catalog.cached -> R.string.runtime_models_cached
+                        models.isEmpty() -> R.string.provider_model_empty
+                        else -> 0
+                    }
                 ).apply {
                     setOnDismissListener { if (dialog === it) dialog = null }
                     show()
@@ -296,7 +302,10 @@ class ProviderSettingsFragment : ToolbarFragment(R.layout.fragment_shell) {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                if (pageView === views && connection == target) manualModel(error)
+                if (pageView === views && connection == target) {
+                    status(0)
+                    manualModel(error)
+                }
             } finally {
                 if (pageView === views && connection == target) render(views)
             }

@@ -42,6 +42,7 @@ import com.kkgosu.reasoned.R
 import com.kkgosu.reasoned.ReasonedApplication
 import com.kkgosu.reasoned.api.ChatGptAuth
 import com.kkgosu.reasoned.api.Connections
+import com.kkgosu.reasoned.api.ProviderFailure
 import com.kkgosu.reasoned.controllers.extractionStatus
 import com.kkgosu.reasoned.model.LessonDisplayItem.Role
 import com.kkgosu.reasoned.model.NativeQuestion
@@ -802,7 +803,7 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
         }
     }
 
-    private fun chooseModel(refresh: Boolean = false) {
+    private fun chooseModel() {
         if (sample) return
         if (runtime.state.value?.connection == "imported") {
             Nav.go(activity, ProviderSettingsFragment::class.java, null)
@@ -811,15 +812,16 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
         val state =
             runtime.state.value?.takeIf { it.id == sessionId && it.status != "running" && it.status != "complete" }
                 ?: return
-        if (loadingModels || dialog != null) return
+        // Refresh closes the picker before its asynchronous onDismiss clears the reference.
+        if (loadingModels || dialog?.isShowing == true) return
         scope?.launch {
             loadingModels = true
             pageViews?.let { render(it, state) }
             try {
-                val models = app.models(state.connection, refresh)
+                val catalog = app.models(state.connection)
                 val choices = (listOf(
                     state.model to (app.modelCatalog.model(state.connection, state.model)?.name ?: state.model)
-                ) + models).distinctBy { it.first }
+                ) + catalog.models).distinctBy { it.first }
                 if (runtime.state.value?.id != sessionId) return@launch
                 dialog = ChoiceBottomSheet(
                     content.context, R.string.runtime_model, choices.map { content.context.rowLabel(it.second, it.first) },
@@ -831,19 +833,21 @@ class RuntimeSessionFragment : ToolbarFragment(R.layout.fragment_shell) {
                                 .orEmpty()
                         runtime.configure(id, effort)
                     },
-                    onRefresh = { chooseModel(refresh = true) }
+                    onRefresh = ::chooseModel,
+                    message = if (catalog.cached) R.string.runtime_models_cached else 0
                 ).apply {
                     setOnDismissListener { if (dialog === it) dialog = null }
                     show()
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (error: Exception) {
                 dialog = AlertDialog.Builder(content.context).setTitle(R.string.runtime_model)
                     .setMessage(
                         content.context.getString(
                             R.string.runtime_models_error,
-                            content.context.getString(R.string.runtime_models_note)
+                            (error as? ProviderFailure)?.let { content.context.runtimeError(it.reason) }
+                                ?: content.context.getString(R.string.runtime_models_note)
                         )
                     )
                     .setPositiveButton(android.R.string.ok, null)

@@ -75,6 +75,7 @@
     <string name="runtime_thinking_unknown">Thinking levels unknown. Auto uses the provider’s default.</string>
     <string name="runtime_thinking_unavailable">This model has no selectable thinking levels.</string>
     <string name="runtime_models_loading">Loading models…</string>
+    <string name="runtime_models_cached">Could not refresh models. Showing the last list saved for this ChatGPT account.</string>
     <string name="runtime_generating">Generating answer…</string>
     <string name="runtime_tokens_reported">Recorded usage: %1$d input, %2$d output tokens. Interrupted calls may be missing.</string>
     <string name="runtime_models_note">Session only. Connection unchanged.</string>
