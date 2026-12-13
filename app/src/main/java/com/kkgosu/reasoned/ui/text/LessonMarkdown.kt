@@ -156,10 +156,21 @@ internal fun lessonMarkdown(context: Context): Markwon = Markwon.builder(context
                         text.getSpanStart(span), text.getSpanEnd(span), text.getSpanFlags(span)
                     )
                 }
-            text.getSpans(0, text.length, JLatexAsyncDrawableSpan::class.java).forEach { span ->
+            val formulas = text.getSpans(0, text.length, JLatexAsyncDrawableSpan::class.java)
+            val previous = textView.text as? Spanned
+            val inline = if (formulas.isEmpty()) null else
+                previous?.getSpans(0, previous.length, InlineMathSpan::class.java)
+            var index = 0
+            formulas.forEach { span ->
                 // Markwon 4.6.2 uses the base class for blocks and a private subclass for inlines.
                 if (span.javaClass != JLatexAsyncDrawableSpan::class.java) {
-                    val replacement = InlineMathSpan(MarkwonTheme.create(textView.context), span)
+                    // Markwon detached the old text before this hook. Keep each completed formula
+                    // in this view at most once; changed or still loading expressions start fresh.
+                    val old = inline?.getOrNull(index)
+                    index++
+                    val replacement = if (old != null && old.drawable.hasResult() &&
+                        old.drawable.destination == span.drawable.destination
+                    ) old else InlineMathSpan(MarkwonTheme.create(textView.context), span)
                     text.setSpan(
                         replacement,
                         text.getSpanStart(span),
@@ -200,8 +211,13 @@ private fun codeInkBounds(
     paint.set(basePaint)
     text.getSpans(start, end, MetricAffectingSpan::class.java)
         .forEach { it.updateMeasureState(paint) }
-    val line = text.subSequence(start, end).toString().trimEnd('\n', '\r')
-    paint.getTextBounds(line, 0, line.length, bounds)
+    var last = end
+    while (last > start && (text[last - 1] == '\n' || text[last - 1] == '\r')) last--
+    if (android.os.Build.VERSION.SDK_INT >= 29) paint.getTextBounds(text, start, last, bounds)
+    else {
+        val line = text.subSequence(start, last).toString()
+        paint.getTextBounds(line, 0, line.length, bounds)
+    }
     if (bounds.isEmpty) {
         bounds.top = kotlin.math.floor(paint.ascent()).toInt()
         bounds.bottom = ceil(paint.descent()).toInt()

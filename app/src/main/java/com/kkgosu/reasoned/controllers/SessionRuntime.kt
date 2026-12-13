@@ -280,6 +280,7 @@ internal class SessionRuntime(
         val inputBefore = s.inputTokens
         val outputBefore = s.outputTokens
         var reply: SideMessage? = null
+        val replyText = StringBuilder()
         var response: JSONObject? = null
         fun persist() {
             s = s.copy(sideChats = s.sideChats.map { if (it.id == id) thread else it },
@@ -294,6 +295,7 @@ internal class SessionRuntime(
                 outputTokens = usage.optLong("output").takeIf { usage.has("output") })
         }
         fun updateReply() {
+            if (reply?.status != "complete") reply = reply?.copy(text = replyText.toString())
             reply?.let { updated -> thread = thread.copy(messages = thread.messages.map { if (it.id == updated.id) updated else it }) }
         }
         try {
@@ -320,9 +322,8 @@ internal class SessionRuntime(
             var lastCheckpoint = 0L
             response = withTimeout(120_000) {
                 providerFor(s.connection).respond(payload, { delta ->
-                    val next = reply!!.text + delta
-                    if (next.length > 6000) throw ProviderFailure("output_limit")
-                    reply = reply!!.copy(text = next)
+                    if (delta.length > 6000 - replyText.length) throw ProviderFailure("output_limit")
+                    replyText.append(delta)
                     val now = android.os.SystemClock.elapsedRealtime()
                     // Partial writes include the parent checkpoint and archive; avoid token-by-token disk churn.
                     if (now - lastCheckpoint >= 500) { updateReply(); persist(); lastCheckpoint = now }
@@ -954,7 +955,7 @@ internal class SessionRuntime(
         mutable.value = s
         store.run(run, s, "running")
         var terminal = "interrupted"
-        var partial = ""
+        val partial = StringBuilder()
         var received: JSONObject? = null
         val steps = JSONArray()
         var attempted = false
@@ -967,7 +968,7 @@ internal class SessionRuntime(
         try {
             withTimeout(180_000) {
                 repeat(8) { step ->
-                    partial = ""; received = null; attempted = false; accounted = false
+                    partial.clear(); received = null; attempted = false; accounted = false
                     currentCoroutineContext().ensureActive()
                     val native = s.nativeRecord!!
                     val allowQuestions = s.phase == "probe" || (s.plan != null && !NativeTeaching.awaitingPlanReply(native))
@@ -990,8 +991,7 @@ internal class SessionRuntime(
                     val response = provider.respond(
                         payload,
                         { delta ->
-                            partial += delta
-                            if (partial.length > 24_000) throw ProviderFailure("output_limit")
+                            partial.appendLessonDelta(delta)
                         },
                         s.id,
                     )
@@ -1058,7 +1058,7 @@ internal class SessionRuntime(
                     steps.put(NativeResponses.step(usage))
                     s = accountNative(s, usage)
                 }
-                val message = NativeResponses.failure(s.model, s.connection, partial.take(24_000), cancelled, reason,
+                val message = NativeResponses.failure(s.model, s.connection, partial.toString(), cancelled, reason,
                     System.currentTimeMillis(), received)
                 val record = NativeResponses.append(s.nativeRecord!!, message, System.currentTimeMillis())
                 s = store.saveNative(checkpointNative(s.copy(nativeRecord = record,
@@ -1156,16 +1156,15 @@ internal class SessionRuntime(
                         throw ProviderFailure("context_limit")
                     val payload = sessionRequest(application, s, modelInput, instructions, tools)
                     val base = s
-                    var text = ""
+                    val text = StringBuilder()
                     var lastCheckpoint = 0L
                     val response = providerFor(base.connection).respond(
                         payload,
                         { delta ->
-                            text += delta
-                            if (text.length > 24_000) throw ProviderFailure("output_limit")
+                            text.appendLessonDelta(delta)
                             val now = android.os.SystemClock.elapsedRealtime()
                             if (now - lastCheckpoint >= 100) {
-                                s = append(base, text)
+                                s = append(base, text.toString())
                                 pendingBlock = s.items.last().id
                                 store.save(s); mutable.value = s
                                 lastCheckpoint = now
@@ -1175,7 +1174,7 @@ internal class SessionRuntime(
                     )
                     val validated = RuntimeTools.validate(response, base, tools, allowRepair = true)
                     // Upstream treats output_item.done as authoritative, not the provisional deltas.
-                    if (text.isNotEmpty() && text != validated.text)
+                    if (text.isNotEmpty() && !validated.text.contentEquals(text))
                         android.util.Log.d(
                             "ReasonedRuntime",
                             "completed text replaced provisional text: streamed=${text.length}; final=${validated.text.length}"

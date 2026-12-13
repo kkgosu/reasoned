@@ -25,6 +25,13 @@ internal fun handoff(s: RuntimeSession): RuntimeSession {
     )
 }
 
+internal fun StringBuilder.appendLessonDelta(delta: String) {
+    val accepted = minOf(delta.length, 24_000 - length)
+    append(delta, 0, accepted)
+    // An interrupted native turn archives the allowed prefix even if a chunk crossed the limit.
+    if (accepted < delta.length) throw ProviderFailure("output_limit")
+}
+
 internal fun append(s: RuntimeSession, text: String, role: Role = Role.PROSE): RuntimeSession {
     // Archive safety bound, independent of the much smaller model-facing context projection.
     if (s.items.size >= 10_000 || s.items.sumOf { it.text.length.toLong() } + text.length > 16_000_000) throw ProviderFailure(

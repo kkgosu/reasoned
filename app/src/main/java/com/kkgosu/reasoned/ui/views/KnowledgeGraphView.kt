@@ -23,6 +23,8 @@ import com.kkgosu.reasoned.model.GraphNode
 import com.kkgosu.reasoned.ui.graph.GraphCamera
 import com.kkgosu.reasoned.ui.graph.GraphPoint
 import com.kkgosu.reasoned.ui.graph.GraphSnapshot
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class KnowledgeGraphView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     View(context, attrs) {
@@ -141,7 +143,28 @@ class KnowledgeGraphView @JvmOverloads constructor(context: Context, attrs: Attr
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
-    fun setSnapshot(value: GraphSnapshot) {
+    private class Labels(nodes: List<GraphPoint>, paint: TextPaint, width: Float) {
+        val text = nodes.map {
+            TextUtils.ellipsize(it.node.label, paint, width, TextUtils.TruncateAt.END).toString()
+        }
+        val widths = FloatArray(text.size) { paint.measureText(text[it]) }
+    }
+
+    private fun measurementPaint() = TextPaint(labelPaint).apply { textSize = labelSize }
+
+    internal suspend fun showSnapshot(value: GraphSnapshot) {
+        if (value.nodes.isEmpty()) return setSnapshot(value)
+        // Zoom mutates labelPaint on every frame. Only its private copy can leave the UI thread.
+        val paint = measurementPaint()
+        val width = 132 * density
+        val prepared = withContext(Dispatchers.Default) { Labels(value.nodes, paint, width) }
+        setSnapshot(value, prepared)
+    }
+
+    fun setSnapshot(value: GraphSnapshot) =
+        setSnapshot(value, Labels(value.nodes, measurementPaint(), 132 * density))
+
+    private fun setSnapshot(value: GraphSnapshot, prepared: Labels) {
         snapshot = value
         regionPaints = value.regions.map { region ->
             val tint = palette[region.cluster % palette.size]
@@ -157,16 +180,8 @@ class KnowledgeGraphView @JvmOverloads constructor(context: Context, attrs: Attr
                 )
             }
         }
-        labelPaint.textSize = labelSize
-        labels = value.nodes.map {
-            TextUtils.ellipsize(
-                it.node.label,
-                labelPaint,
-                132 * density,
-                TextUtils.TruncateAt.END
-            ).toString()
-        }
-        labelWidths = FloatArray(labels.size) { labelPaint.measureText(labels[it]) }
+        labels = prepared.text
+        labelWidths = prepared.widths
         regionLabelPaint.textSize = labelSize
         regionLabels = value.regions.map {
             TextUtils.ellipsize(it.label, regionLabelPaint, 144 * density, TextUtils.TruncateAt.END).toString()
@@ -308,6 +323,8 @@ class KnowledgeGraphView @JvmOverloads constructor(context: Context, attrs: Attr
             val region = data.regions[index]
             canvas.drawCircle(region.x, region.y, region.radius, regionPaints[index])
         }
+        val normalStroke = density * 0.75f / camera.scale
+        val activeStroke = density * 1.25f / camera.scale
         for (index in data.edges.indices) {
             val (from, to) = data.edges[index]
             val active = from === selectedPoint || to === selectedPoint ||
@@ -325,7 +342,7 @@ class KnowledgeGraphView @JvmOverloads constructor(context: Context, attrs: Attr
                 intra -> 102
                 else -> 82
             }
-            paint.strokeWidth = density * (if (active) 1.25f else 0.75f) / camera.scale
+            paint.strokeWidth = if (active) activeStroke else normalStroke
             canvas.drawLine(from.x, from.y, to.x, to.y, paint)
         }
         canvas.restore()
@@ -412,9 +429,10 @@ class KnowledgeGraphView @JvmOverloads constructor(context: Context, attrs: Attr
     ) {
         if (opacity <= 0f || point.node.implication) return
         val x = camera.screenX(point.x, width)
+        if (x < 0 || x > width) return
         val y = camera.screenY(point.y, height) + 13 * density - labelPaint.ascent()
         val labelWidth = labelWidths[index] * zoom
-        if (x < 0 || x > width || y < 0 || y > height) return
+        if (y < 0 || y > height) return
         val remaining = width - labelWidth
         val left =
             (x - labelWidth / 2).coerceIn(remaining.coerceAtMost(0f), remaining.coerceAtLeast(0f))

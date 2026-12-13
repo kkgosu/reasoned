@@ -4,6 +4,7 @@ import com.kkgosu.reasoned.api.NativeResponses
 import com.kkgosu.reasoned.api.ProviderFailure
 import com.kkgosu.reasoned.api.chatGptPayload
 import com.kkgosu.reasoned.controllers.RuntimeTools
+import com.kkgosu.reasoned.controllers.appendLessonDelta
 import com.kkgosu.reasoned.model.NativeChat
 import com.kkgosu.reasoned.model.NativeTeaching
 import com.kkgosu.reasoned.model.RuntimeSession
@@ -15,6 +16,18 @@ import org.junit.Test
 import java.io.File
 
 class NativeResponsesTest {
+    @Test fun interruptedStreamKeepsOnlyTheAllowedPrefixAndStartsTheNextStepEmpty() {
+        val text = StringBuilder()
+        repeat(5_999) { text.appendLessonDelta("step") }
+        val checkpoint = text.toString()
+        val failure = assertThrows(ProviderFailure::class.java) { text.appendLessonDelta("last excess") }
+        assertEquals("output_limit", failure.reason)
+        assertEquals(checkpoint + "last", text.toString())
+        text.clear()
+        text.appendLessonDelta("я".repeat(24_000))
+        assertEquals(24_000, text.length)
+    }
+
     private val fixtures = sequenceOf(File("../fixtures/learnharness/v1"), File("fixtures/learnharness/v1")).first { it.isDirectory }
     private fun chat(through: String): NativeChat {
         val root = JSONObject(File(fixtures, "data/chats/chat_contract_teach.json").readText())
